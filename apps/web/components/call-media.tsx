@@ -155,7 +155,8 @@ export function CallScreen({ session }: { session: CallSession }) {
   const remotes = [...room.remoteParticipants.values()];
   const everyone: Participant[] = [room.localParticipant, ...remotes];
   const presenter = everyone.find((p) => p.isScreenShareEnabled);
-  const anyVideo = view.media === 'video' || everyone.some((p) => p.isCameraEnabled);
+  // A shared screen needs the video layout too, also in a voice call (someone presenting from a phone or laptop).
+  const anyVideo = view.media === 'video' || everyone.some((p) => p.isCameraEnabled || p.isScreenShareEnabled);
   const joinedCount = view.participants.filter((p) => p.state === 'joined').length;
   const pending = view.participants.filter((p) => p.userId !== me && (p.state === 'ringing' || (p.state === 'joined' && !room.remoteParticipants.has(p.userId) && session.state === 'connected')));
   const weakMe = room.localParticipant.connectionQuality === ConnectionQuality.Poor;
