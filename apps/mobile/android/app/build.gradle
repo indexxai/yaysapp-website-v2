@@ -143,6 +143,13 @@ android {
             }
         }
     }
+    packaging {
+        jniLibs {
+            // react-native-keychain still ships Facebook Conceal for reading very old stored keys (we never wrote
+            // any). Its Intel builds aren't 16 KB page-aligned, which Google Play now refuses; the ARM ones are fine.
+            excludes += ["lib/x86/libconceal.so", "lib/x86_64/libconceal.so"]
+        }
+    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
