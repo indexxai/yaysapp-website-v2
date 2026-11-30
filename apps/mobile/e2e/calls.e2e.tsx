@@ -3,7 +3,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Keychain from 'react-native-keychain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Vibration } from 'react-native';
+import { DeviceEventEmitter, NativeModules, Platform, Vibration } from 'react-native';
 import App from '../App';
 import { resetApiForTests } from '../src/lib/api';
 import { API } from './helpers';
@@ -117,6 +117,54 @@ describe('Calls on mobile, against the real API and LiveKit', () => {
     await call(`/v1/calls/${started.call.id}/leave`, {}, sara.tokens.accessToken);
     await waitFor(() => expect(status()).toBe('Call ended'), { timeout: 5000 });
     await waitFor(() => expect(screen.queryByTestId('call-screen')).toBeNull(), { timeout: 9000 });
+  });
+
+  it('share my screen from the phone (QA #17): iPhone waits for Start Broadcast; stopping from the status bar stops it; Android saying no is fine', async () => {
+    const ali = await user('Ali'), sara = await user('Sara');
+    await direct(ali, sara);
+    launchAs(ali);
+    fireEvent.press(await screen.findByLabelText(/^Chat with Sara/));
+    fireEvent.press(await screen.findByLabelText('Voice call'));
+    await screen.findByTestId('call-screen');
+    const me = () => lastRoom().localParticipant as unknown as { isScreenShareEnabled: boolean };
+    // iPhone: Apple's broadcast sheet opens; nothing is shared until the person taps Start Broadcast.
+    fireEvent.press(await screen.findByLabelText('Share screen'));
+    await waitFor(() => expect(NativeModules.YaysBroadcast.showPicker).toHaveBeenCalled());
+    expect(await screen.findByLabelText('Tap “Start Broadcast”')).toBeTruthy();
+    expect(me().isScreenShareEnabled).toBe(false);
+    act(() => { DeviceEventEmitter.emit('broadcastStarted'); });
+    expect(await screen.findByTestId('my-share-chip')).toBeTruthy();
+    expect(me().isScreenShareEnabled).toBe(true);
+    // Stop from the app.
+    fireEvent.press(screen.getByLabelText('Stop sharing'));
+    await waitFor(() => expect(screen.queryByTestId('my-share-chip')).toBeNull());
+    expect(me().isScreenShareEnabled).toBe(false);
+    // Start again, then stop it from the iPhone's red status bar: the extension says so, and the app stops too.
+    fireEvent.press(screen.getByLabelText('Share screen'));
+    await screen.findByLabelText('Tap “Start Broadcast”');
+    act(() => { DeviceEventEmitter.emit('broadcastStarted'); });
+    await screen.findByTestId('my-share-chip');
+    act(() => { DeviceEventEmitter.emit('broadcastStopped'); });
+    await waitFor(() => expect(screen.queryByTestId('my-share-chip')).toBeNull());
+    expect(me().isScreenShareEnabled).toBe(false);
+    expect(screen.getByLabelText('Share screen')).toBeTruthy();
+
+    // Android: its own "Start recording or casting?" sheet; saying no is a choice, not an error.
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    const LP = (lk as unknown as { __LocalParticipant: { __screenShareError?: string } }).__LocalParticipant;
+    LP.__screenShareError = 'NotAllowedError';
+    fireEvent.press(screen.getByLabelText('Share screen'));
+    await waitFor(() => expect(screen.getByLabelText('Share screen')).toBeTruthy());
+    expect(screen.queryByText(/Could not share your screen/)).toBeNull();
+    LP.__screenShareError = undefined;
+    fireEvent.press(screen.getByLabelText('Share screen'));
+    expect(await screen.findByTestId('my-share-chip')).toBeTruthy();
+    fireEvent.press(screen.getByLabelText('Stop sharing'));
+    await waitFor(() => expect(screen.queryByTestId('my-share-chip')).toBeNull());
+    os.restore();
+
+    fireEvent.press(screen.getByTestId('hang-up'));
+    await waitFor(() => expect(screen.queryByTestId('call-screen')).toBeNull());
   });
 
   it('decline an incoming call: the caller sees it declined', async () => {

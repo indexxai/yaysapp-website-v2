@@ -569,8 +569,9 @@ textarea.ys-input { min-height: 110px; resize: vertical; padding-top: 10px; font
 .call__mini:hover { background: rgba(255,255,255,.18); }
 .call__error { padding: 0 24px 8px; max-width: 640px; }
 .call__stage { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 0 24px; }
-.call__present { position: relative; flex: 1; min-width: 0; border-radius: 28px; overflow: hidden; background: #fff2e5; display: flex; flex-direction: column; }
-.call__present-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #ffffff; color: var(--ink); font-size: 13px; border-bottom: 1px solid var(--line); }
+.call__present { position: relative; flex: 1; min-width: 0; border-radius: 28px; overflow: hidden; background: #000; display: flex; flex-direction: column; }
+/* The call room is dark in either theme, so the presenter's name is always light on dark (it was white on white in dark mode). */
+.call__present-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #2c2520; color: #ffffff; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.12); }
 .call__present-body { flex: 1; min-height: 0; display: grid; place-items: center; background: #000; }
 .call__present-body .call-video { object-fit: contain; }
 .call__side { width: 260px; flex: none; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }

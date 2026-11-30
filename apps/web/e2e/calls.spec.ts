@@ -40,6 +40,16 @@ test.describe('Calls on the web', () => {
     await expect(sc.getByText('Ali is muted')).toBeVisible({ timeout: 10_000 });
     await ac.getByRole('button', { name: 'Unmute' }).click();
     await expect(sc.getByText('Ali is muted')).toHaveCount(0, { timeout: 10_000 });
+    // Sharing a screen in a voice call: the other side switches to the presenting layout and sees it (QA #17).
+    await ac.getByRole('button', { name: 'Share screen' }).click();
+    await expect(sc.getByText('Ali is presenting')).toBeVisible({ timeout: 15_000 });
+    const shared = sc.locator('.call__present-body video');
+    await expect.poll(() => shared.evaluate((el: HTMLVideoElement) => el.videoWidth), { timeout: 15_000 }).toBeGreaterThan(0);
+    // The presenter's name is readable on the dark call room, in either theme.
+    const bar = sc.locator('.call__present-bar');
+    expect(await bar.evaluate((el) => getComputedStyle(el).color)).not.toBe(await bar.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await ac.getByRole('button', { name: 'Stop sharing' }).click();
+    await expect(sc.getByText('Ali is presenting')).toHaveCount(0, { timeout: 15_000 });
     // Mini window, then another page: still on the call.
     await ac.getByRole('button', { name: 'Mini window' }).click();
     const mini = a.page.getByRole('region', { name: 'Call with Sara' });

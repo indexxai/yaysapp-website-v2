@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { NativeEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import { AudioSession } from '@livekit/react-native';
 import { ConnectionState, Room, RoomEvent, Track, type LocalVideoTrack } from 'livekit-client';
 import type { CallJoin, CallView } from '@yays/shared';
@@ -20,6 +20,10 @@ export class CallSession {
   /** Sound from the loudspeaker (video calls start this way) or the earpiece (voice calls). */
   speaker: boolean;
   frontCamera = true;
+  /** This phone's screen is going to everyone on the call. */
+  sharing = false;
+  /** iPhone: Apple's "Start Broadcast" sheet is open and we're waiting for the person to start it. */
+  startingShare = false;
   minimized = false;
   error: string | null = null;
   /** Bumped on every change, for useSyncExternalStore. */
@@ -42,8 +46,14 @@ export class CallSession {
       this.changed();
     });
     this.room.on(RoomEvent.MediaDevicesError, (e: Error) => { this.error = deviceError(e); this.changed(); });
+    // Sharing can also stop outside the app: Android's "Stop sharing" notification, or the iPhone's red status bar.
+    const syncShare = () => { const on = this.room.localParticipant.isScreenShareEnabled; if (on !== this.sharing) { this.sharing = on; this.changed(); } };
+    this.room.on(RoomEvent.LocalTrackPublished, syncShare);
+    this.room.on(RoomEvent.LocalTrackUnpublished, syncShare);
+    if (broadcasts) this.offBroadcast = broadcasts.addListener('broadcastStopped', () => { if (this.sharing) void this.stopShare(); });
     void this.connect(join);
   }
+  private offBroadcast?: { remove(): void };
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getVersion = () => this.version;
   changed() { this.version++; for (const l of this.listeners) l(); }
@@ -97,6 +107,37 @@ export class CallSession {
     try { await track.restartTrack({ facingMode: this.frontCamera ? 'environment' : 'user' }); this.frontCamera = !this.frontCamera; } catch { this.error = 'Could not switch the camera.'; }
     this.changed();
   }
+  /**
+   * Shares this phone's screen with the call (QA #17), or stops. Android asks with its own "Start recording or
+   * casting?" sheet. iPhone needs Apple's broadcast sheet first (`showPicker`); the screen only goes out once the
+   * person taps Start Broadcast there, which our broadcast extension announces.
+   */
+  async toggleScreenShare(showPicker?: () => Promise<void>) {
+    if (this.sharing) return this.stopShare();
+    this.error = null;
+    if (Platform.OS === 'ios') {
+      if (!showPicker || !broadcasts) { this.error = 'Screen sharing isn’t available on this iPhone.'; this.changed(); return; }
+      this.startingShare = true; this.changed();
+      const started = waitForBroadcast(60_000);
+      try { await showPicker(); } catch { started.cancel(); this.startingShare = false; this.error = 'Could not open screen sharing.'; this.changed(); return; }
+      const ok = await started.done;
+      this.startingShare = false;
+      if (!ok || this.closed) { this.changed(); return; }
+    }
+    try {
+      await this.room.localParticipant.setScreenShareEnabled(true);
+      this.sharing = this.room.localParticipant.isScreenShareEnabled;
+    } catch (e) {
+      // Saying no to Android's sheet is a choice, not an error.
+      const n = (e as Error)?.name;
+      if (n !== 'NotAllowedError' && n !== 'AbortError') this.error = 'Could not share your screen. Try again.';
+    }
+    this.changed();
+  }
+  async stopShare() {
+    try { await this.room.localParticipant.setScreenShareEnabled(false); } catch { /* it has stopped either way */ }
+    this.sharing = false; this.changed();
+  }
   setMinimized(v: boolean) { this.minimized = v; this.changed(); }
   /** Hangs up: tells the server first so the others stop waiting, then closes the media. */
   async hangUp() {
@@ -106,9 +147,26 @@ export class CallSession {
   close() {
     if (this.closed) return;
     this.closed = true;
+    this.offBroadcast?.remove();
     void this.room.disconnect();
     void AudioSession.stopAudioSession().catch(() => undefined);
   }
+}
+
+/**
+ * iPhone only: YaysBroadcast (ios/YaysApp/YaysBroadcast.m) passes on what the screen-sharing extension says,
+ * "broadcastStarted" and "broadcastStopped". Missing on Android and in tests.
+ */
+const broadcasts = Platform.OS === 'ios' && NativeModules.YaysBroadcast ? new NativeEventEmitter(NativeModules.YaysBroadcast) : null;
+
+/** Resolves true when the person starts the broadcast, false if they don't within `ms` (they closed the sheet). */
+function waitForBroadcast(ms: number) {
+  let finish: (ok: boolean) => void = () => undefined;
+  const done = new Promise<boolean>((resolve) => { finish = resolve; });
+  const sub = broadcasts?.addListener('broadcastStarted', () => end(true));
+  const t = setTimeout(() => end(false), ms);
+  function end(ok: boolean) { clearTimeout(t); sub?.remove(); finish(ok); }
+  return { done, cancel: () => end(false) };
 }
 
 /**
