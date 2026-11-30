@@ -9,26 +9,26 @@
 /* Begin PBXBuildFile section */
 		0C80B921A6F3F58F76C31292 /* libPods-YaysApp.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-YaysApp.a */; };
 		0FA03951845E4EB9A83E759B /* Outfit-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = ECA50CEA97C94D62869D2130 /* Outfit-Medium.ttf */; };
+		12185A6DF2C98A65C911523E /* SocketConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCEC53DE6E9F88F892262EB /* SocketConnection.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		2FE5263EFE4D098206BD552D /* DarwinNotificationCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3300D3D7522187B2CBFE9E5 /* DarwinNotificationCenter.swift */; };
 		34A514444EEC47C18ECCF6AF /* NunitoSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 291FEF31207444739FBB78FC /* NunitoSans-SemiBold.ttf */; };
+		350A0D504512ECD59A7C27C1 /* ScreenShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6006A32298B37A3A1BEF35D9 /* ScreenShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3A3F3A338110FB47F2188C9F /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		3F7FB46AD9E9733A2F5F5221 /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262B637CEA7EBDF2E4D203C6 /* Atomic.swift */; };
 		51AD01D44D0B4E65A6C6BC44 /* NunitoSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E42AA4EF1D7F4BB29BE8B494 /* NunitoSans-ExtraBold.ttf */; };
 		5966EFB07AB14C7781DA0387 /* NunitoSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7F15ECC6366344B2A7832D86 /* NunitoSans-Regular.ttf */; };
 		5D49BA9E0F6A4456AD652166 /* Outfit-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36A6A9D84F5C4801900BB60D /* Outfit-SemiBold.ttf */; };
 		688E065829B44A72AFB5ADBA /* Outfit-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DC38CA19814A479295A3312E /* Outfit-Bold.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		8D3E3AEF0A9871808011F757 /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4630FECBA038F6E59BC467A /* SampleHandler.swift */; };
 		A12318B329DA4444B6E168FD /* NunitoSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 629D864792F54ABA9DDFDC24 /* NunitoSans-Bold.ttf */; };
 		BA5F1628744E4477A311B615 /* Outfit-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0FB9C6FE975647AC916C86D8 /* Outfit-ExtraBold.ttf */; };
 		CE19491C33FB4748BDA34340 /* Outfit-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 06C119EBB7FE44EF9903CD60 /* Outfit-Regular.ttf */; };
 		D58B4D925839464AB0E951E2 /* NunitoSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F342F46161B646888C45F4B1 /* NunitoSans-Medium.ttf */; };
-		3F7FB46AD9E9733A2F5F5221 /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262B637CEA7EBDF2E4D203C6 /* Atomic.swift */; };
-		2FE5263EFE4D098206BD552D /* DarwinNotificationCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3300D3D7522187B2CBFE9E5 /* DarwinNotificationCenter.swift */; };
-		8D3E3AEF0A9871808011F757 /* SampleHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4630FECBA038F6E59BC467A /* SampleHandler.swift */; };
-		F43900038162C1B8C584A7FE /* SampleUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35811882F9B48A01B91B7099 /* SampleUploader.swift */; };
-		12185A6DF2C98A65C911523E /* SocketConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCEC53DE6E9F88F892262EB /* SocketConnection.swift */; };
 		EBF0582BC2AFF2E8AFFD887F /* YaysBroadcast.m in Sources */ = {isa = PBXBuildFile; fileRef = 888D4567F164BC97E3E0126C /* YaysBroadcast.m */; };
-		350A0D504512ECD59A7C27C1 /* ScreenShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6006A32298B37A3A1BEF35D9 /* ScreenShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F43900038162C1B8C584A7FE /* SampleUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35811882F9B48A01B91B7099 /* SampleUploader.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,44 +55,36 @@
 		};
 /* End PBXCopyFilesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		1A49D4AC16958F8DADEF470A /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 465ED7EF475487B928F6F4A3 /* ScreenShare */;
-			targetProxy = 2CD9C580009CE0EE6AF9525A /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXFileReference section */
+		0025F1AED0C3A2B85BF33862 /* ScreenShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScreenShare.entitlements; sourceTree = "<group>"; };
 		06C119EBB7FE44EF9903CD60 /* Outfit-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Regular.ttf"; path = "../assets/fonts/Outfit-Regular.ttf"; sourceTree = "<group>"; };
 		0FB9C6FE975647AC916C86D8 /* Outfit-ExtraBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-ExtraBold.ttf"; path = "../assets/fonts/Outfit-ExtraBold.ttf"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* YaysApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YaysApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = YaysApp/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = YaysApp/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = YaysApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		262B637CEA7EBDF2E4D203C6 /* Atomic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Atomic.swift; sourceTree = "<group>"; };
 		291FEF31207444739FBB78FC /* NunitoSans-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-SemiBold.ttf"; path = "../assets/fonts/NunitoSans-SemiBold.ttf"; sourceTree = "<group>"; };
+		35811882F9B48A01B91B7099 /* SampleUploader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleUploader.swift; sourceTree = "<group>"; };
 		36A6A9D84F5C4801900BB60D /* Outfit-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-SemiBold.ttf"; path = "../assets/fonts/Outfit-SemiBold.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-YaysApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YaysApp.debug.xcconfig"; path = "Target Support Files/Pods-YaysApp/Pods-YaysApp.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-YaysApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YaysApp.release.xcconfig"; path = "Target Support Files/Pods-YaysApp/Pods-YaysApp.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-YaysApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-YaysApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		6006A32298B37A3A1BEF35D9 /* ScreenShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		629D864792F54ABA9DDFDC24 /* NunitoSans-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-Bold.ttf"; path = "../assets/fonts/NunitoSans-Bold.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = YaysApp/AppDelegate.swift; sourceTree = "<group>"; };
 		7F15ECC6366344B2A7832D86 /* NunitoSans-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-Regular.ttf"; path = "../assets/fonts/NunitoSans-Regular.ttf"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = YaysApp/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		888D4567F164BC97E3E0126C /* YaysBroadcast.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = YaysBroadcast.m; path = YaysApp/YaysBroadcast.m; sourceTree = "<group>"; };
+		BCCEC53DE6E9F88F892262EB /* SocketConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketConnection.swift; sourceTree = "<group>"; };
+		CBEA8129398C0592572D296C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DC38CA19814A479295A3312E /* Outfit-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Bold.ttf"; path = "../assets/fonts/Outfit-Bold.ttf"; sourceTree = "<group>"; };
+		E3300D3D7522187B2CBFE9E5 /* DarwinNotificationCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarwinNotificationCenter.swift; sourceTree = "<group>"; };
 		E42AA4EF1D7F4BB29BE8B494 /* NunitoSans-ExtraBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-ExtraBold.ttf"; path = "../assets/fonts/NunitoSans-ExtraBold.ttf"; sourceTree = "<group>"; };
+		E4630FECBA038F6E59BC467A /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
 		ECA50CEA97C94D62869D2130 /* Outfit-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Medium.ttf"; path = "../assets/fonts/Outfit-Medium.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		F342F46161B646888C45F4B1 /* NunitoSans-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-Medium.ttf"; path = "../assets/fonts/NunitoSans-Medium.ttf"; sourceTree = "<group>"; };
-		262B637CEA7EBDF2E4D203C6 /* Atomic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Atomic.swift; sourceTree = "<group>"; };
-		E3300D3D7522187B2CBFE9E5 /* DarwinNotificationCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarwinNotificationCenter.swift; sourceTree = "<group>"; };
-		E4630FECBA038F6E59BC467A /* SampleHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleHandler.swift; sourceTree = "<group>"; };
-		35811882F9B48A01B91B7099 /* SampleUploader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleUploader.swift; sourceTree = "<group>"; };
-		BCCEC53DE6E9F88F892262EB /* SocketConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocketConnection.swift; sourceTree = "<group>"; };
-		CBEA8129398C0592572D296C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		0025F1AED0C3A2B85BF33862 /* ScreenShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScreenShare.entitlements; sourceTree = "<group>"; };
-		6006A32298B37A3A1BEF35D9 /* ScreenShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		888D4567F164BC97E3E0126C /* YaysBroadcast.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = YaysBroadcast.m; path = YaysApp/YaysBroadcast.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -416,6 +408,14 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		1A49D4AC16958F8DADEF470A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 465ED7EF475487B928F6F4A3 /* ScreenShare */;
+			targetProxy = 2CD9C580009CE0EE6AF9525A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -474,6 +474,62 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
+		};
+		66FBCCC8C5352E0FEDAF9DF5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 29;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.indexx.yaysapp.ScreenShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		83C26306EF15F299E0069738 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 29;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.indexx.yaysapp.ScreenShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
 		};
 		83CBBA201A601CBA00E9B192 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -624,62 +680,6 @@
 				SDKROOT = iphoneos;
 				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		83C26306EF15F299E0069738 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ScreenShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 2.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.indexx.yaysapp.ScreenShare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Debug;
-		};
-		66FBCCC8C5352E0FEDAF9DF5 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = ScreenShare/ScreenShare.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = ScreenShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 2.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.indexx.yaysapp.ScreenShare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
