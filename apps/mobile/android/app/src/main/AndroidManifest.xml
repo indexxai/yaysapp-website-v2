@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Sharing the screen in a call: LiveKit runs a foreground service of type mediaProjection while it lasts. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Notifications (Android 13 and later ask first). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- An incoming call takes the screen while the phone is locked (a calling app may use this; Play asks you to say so). -->

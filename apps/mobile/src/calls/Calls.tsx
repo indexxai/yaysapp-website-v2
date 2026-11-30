@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Vibration, View } from 'react-native';
+import { Modal, NativeModules, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView } from '@livekit/react-native';
 import { ConnectionQuality, Track, type Participant, type VideoTrack } from 'livekit-client';
@@ -255,6 +255,7 @@ function CallScreen({ session }: { session: CallSession }) {
           </View>
           {session.error ? <View style={{ paddingHorizontal: 16 }}><Banner tone="warning">{session.error}</Banner></View> : null}
           {presenter ? <View testID="sharing-chip" style={styles.chip}><Icon name="screen-share" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>{nameOf(presenter)} is sharing their screen</Text></View> : null}
+          {session.sharing ? <View testID="my-share-chip" style={styles.chip}><Icon name="screen-share" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>You’re sharing your screen</Text></View> : null}
           {weak ? <View style={styles.chip}><Icon name="alert-triangle" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>Weak connection. Video lowered to keep the call going.</Text></View> : null}
 
           </>}
@@ -289,6 +290,7 @@ function CallScreen({ session }: { session: CallSession }) {
           {/* You, in the corner of a one-to-one video call. */}
           {(view.kind === 'direct' || presenter) && myVideo ? <View testID="local-video" pointerEvents="none" style={styles.selfie}><VideoView videoTrack={myVideo} objectFit="cover" mirror={session.frontCamera} zOrder={1} style={StyleSheet.absoluteFillObject} /></View> : null}
 
+          {hide || !live ? null : <ShareScreenButton session={session} />}
           {hide ? null : <View style={styles.controls}>
             <RoundButton icon={session.speaker ? 'volume' : 'volume-off'} label={session.speaker ? 'Speaker on' : 'Speaker'} pressed={session.speaker} fill={session.speaker ? '#ffffff' : C.raised} ink={session.speaker ? C.bg : C.ink} onPress={() => void session.toggleSpeaker()} disabled={!live} />
             <RoundButton icon={session.cam ? 'video' : 'video-off'} label={session.cam ? 'Camera off' : 'Camera'} pressed={session.cam} onPress={() => void session.toggleCam()} disabled={!live} />
@@ -301,6 +303,23 @@ function CallScreen({ session }: { session: CallSession }) {
         {adding && view.conversationId ? <AddPeople call={view} onClose={() => setAdding(false)} /> : null}
       </View>
     </Modal>
+  );
+}
+
+/** iPhone: opens Apple's broadcast sheet with YaysApp's ScreenShare extension chosen (ios/YaysApp/YaysBroadcast.m). */
+const showBroadcastPicker = Platform.OS === 'ios' && NativeModules.YaysBroadcast ? () => NativeModules.YaysBroadcast.showPicker() as Promise<void> : undefined;
+
+/** Share this phone's screen with the call, or stop (QA #17). */
+function ShareScreenButton({ session }: { session: CallSession }) {
+  const label = session.sharing ? 'Stop sharing' : session.startingShare ? 'Tap “Start Broadcast”' : 'Share screen';
+  const on = session.sharing;
+  return (
+    <Pressable testID="share-screen" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }}
+      onPress={() => void session.toggleScreenShare(showBroadcastPicker)}
+      style={({ pressed }) => [styles.sharePill, on ? { backgroundColor: '#ffffff' } : null, { transform: [{ scale: pressed ? 0.96 : 1 }] }]} hitSlop={6}>
+      <Icon name="screen-share" size={16} color={on ? C.bg : C.ink} />
+      <Text style={{ color: on ? C.bg : C.ink, fontFamily: font.display, fontWeight: '700', fontSize: 14 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -373,6 +392,7 @@ const styles = StyleSheet.create({
   scrim: { backgroundColor: 'rgba(0,0,0,0.38)', marginHorizontal: 12, borderRadius: 24 },
   headBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' },
   controls: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-start', paddingHorizontal: 8, paddingTop: 16, paddingBottom: 24 },
+  sharePill: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', marginTop: 8, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: C.raised },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 8, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.35)' },
   people: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 12 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: C.raised, borderWidth: 2, borderColor: 'transparent' },

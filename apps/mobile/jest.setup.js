@@ -62,8 +62,15 @@ jest.mock('livekit-client', () => {
     getTrackPublication(source) { return this.pubs[source]; }
   }
   class LocalParticipant extends Participant {
-    constructor(room) { super('', true); this.room = room; }
+    constructor(room) { super('', true); this.room = room; this.isScreenShareEnabled = false; }
     async setMicrophoneEnabled(on) { this.isMicrophoneEnabled = on; this.room.emit('localTrackPublished'); }
+    // Screen sharing: tests set __screenShareError to play someone saying no to Android's sheet.
+    async setScreenShareEnabled(on) {
+      if (on && LocalParticipant.__screenShareError) { const e = new Error('denied'); e.name = LocalParticipant.__screenShareError; throw e; }
+      this.isScreenShareEnabled = on;
+      this.pubs.screen_share = on ? { isMuted: false, track: { kind: 'video' } } : undefined;
+      this.room.emit(on ? 'localTrackPublished' : 'localTrackUnpublished');
+    }
     async setCameraEnabled(on, opts) {
       this.isCameraEnabled = on;
       this.pubs.camera = on ? { isMuted: false, track: { kind: 'video', facingMode: opts && opts.facingMode, restartTrack: jest.fn(async function (o) { this.facingMode = o.facingMode; }) } } : undefined;
@@ -81,8 +88,12 @@ jest.mock('livekit-client', () => {
       this.remoteParticipants.set(identity, p); this.emit('participantConnected', p); return p;
     }
   }
-  return { Room, RoomEvent, ConnectionState, ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost' }, Track, __rooms: rooms };
+  return { Room, RoomEvent, ConnectionState, ConnectionQuality: { Excellent: 'excellent', Good: 'good', Poor: 'poor', Lost: 'lost' }, Track, __rooms: rooms, __LocalParticipant: LocalParticipant };
 });
+
+// iPhone screen sharing (ios/YaysApp/YaysBroadcast.m): tests emit 'broadcastStarted' / 'broadcastStopped' with
+// DeviceEventEmitter, as the ScreenShare extension would.
+require('react-native').NativeModules.YaysBroadcast = { showPicker: jest.fn(async () => {}), addListener: jest.fn(), removeListeners: jest.fn() };
 
 // Sign-in with Google: tests set what Google's sheet returns with __next.
 jest.mock('@react-native-google-signin/google-signin', () => {
