@@ -128,9 +128,10 @@ export class CallSession {
       await this.room.localParticipant.setScreenShareEnabled(true);
       this.sharing = this.room.localParticipant.isScreenShareEnabled;
     } catch (e) {
-      // Saying no to Android's sheet is a choice, not an error.
-      const n = (e as Error)?.name;
-      if (n !== 'NotAllowedError' && n !== 'AbortError') this.error = 'Could not share your screen. Try again.';
+      // Saying no to Android's sheet is a choice, not an error. react-native-webrtc puts the reason in the message
+      // ({ name: 'Error', message: 'NotAllowedError' }); a browser-style error has it in the name.
+      const why = [(e as Error)?.name, (e as Error)?.message];
+      if (!why.some((w) => w === 'NotAllowedError' || w === 'AbortError')) this.error = 'Could not share your screen. Try again.';
     }
     this.changed();
   }

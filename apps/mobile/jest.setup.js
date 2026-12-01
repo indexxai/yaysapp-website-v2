@@ -66,7 +66,9 @@ jest.mock('livekit-client', () => {
     async setMicrophoneEnabled(on) { this.isMicrophoneEnabled = on; this.room.emit('localTrackPublished'); }
     // Screen sharing: tests set __screenShareError to play someone saying no to Android's sheet.
     async setScreenShareEnabled(on) {
-      if (on && LocalParticipant.__screenShareError) { const e = new Error('denied'); e.name = LocalParticipant.__screenShareError; throw e; }
+      // Like the real Android module: react-native-webrtc rejects with { name: 'Error', message: 'NotAllowedError' }
+      // (a plain object, not an Error), so the reason is in the message.
+      if (on && LocalParticipant.__screenShareError) throw { name: 'Error', message: LocalParticipant.__screenShareError, code: 'DOMException' };
       this.isScreenShareEnabled = on;
       this.pubs.screen_share = on ? { isMuted: false, track: { kind: 'video' } } : undefined;
       this.room.emit(on ? 'localTrackPublished' : 'localTrackUnpublished');
