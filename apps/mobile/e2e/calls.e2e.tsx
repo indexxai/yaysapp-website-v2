@@ -105,12 +105,25 @@ describe('Calls on mobile, against the real API and LiveKit', () => {
     });
     expect(await screen.findByTestId('screen-share')).toBeTruthy();
     expect(screen.getByText(/is sharing their screen$/)).toBeTruthy();
+    // QA TC-04: a notice says who started; TC-05: her camera stays on beside her screen, in its own tile.
+    expect(within(screen.getByTestId('share-notice')).getByText('Sara started sharing their screen')).toBeTruthy();
+    const cam = screen.getByTestId('float-presenter');
+    expect(within(cam).getByText('Sara')).toBeTruthy();
+    expect(screen.getByTestId('local-video')).toBeTruthy();
+    // TC-06: tapping a floating tile makes it the big view; the screen moves into a tile, and back.
+    fireEvent(cam, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(await screen.findByTestId('main-video')).toBeTruthy();
+    expect(screen.getByLabelText('Sara')).toBeTruthy();
+    expect(screen.queryByTestId('screen-share')).toBeNull();
+    fireEvent(screen.getByTestId('float-screen'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(await screen.findByTestId('screen-share')).toBeTruthy();
     act(() => {
       const p = lastRoom().remoteParticipants.get(sara.id) as unknown as { pubs: Record<string, unknown> };
       delete p.pubs.screen_share;
       lastRoom().emit('trackUnsubscribed', {}, {}, p);
     });
     await waitFor(() => expect(screen.queryByTestId('screen-share')).toBeNull());
+    expect(within(screen.getByTestId('share-notice')).getByText('Sara stopped sharing their screen')).toBeTruthy();
     fireEvent.press(screen.getByLabelText('Flip'));
     await waitFor(() => expect(lastRoom().localParticipant.pubs.camera?.track.facingMode).toBe('environment'));
 

@@ -70,7 +70,7 @@ describe('OpenAI pictures', () => {
     }) as unknown as typeof fetch;
     const p = new OpenAiImages({ baseUrl: 'https://api.openai.com/v1', key: 'sk-x', model: 'gpt-image-1' }, noLog, fake);
     const made = await p.generate({ prompt: 'a bunny running at sunset', n: 2 });
-    expect(calls[0]).toMatchObject({ url: 'https://api.openai.com/v1/images/generations', json: { model: 'gpt-image-1', prompt: 'a bunny running at sunset', n: 2, size: '1024x1024' } });
+    expect(calls[0]).toMatchObject({ url: 'https://api.openai.com/v1/images/generations', json: { model: 'gpt-image-1', prompt: 'a bunny running at sunset', n: 2, size: '1024x1024', quality: 'medium' } });
     expect(made).toHaveLength(2);
     expect(made[0]!.png.toString()).toBe('fake-png');
     const edited = await p.edit({ prompt: 'more orange', image: Buffer.from('src'), mime: 'image/png' });

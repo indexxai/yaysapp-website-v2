@@ -4,6 +4,9 @@ import type { AiChat, AiChatSummary, AiInfo, AiMode, AiQuota, AiReply, AiSummary
 import type { CircleComment, CircleDiscover, CircleEvent, CircleFeed, CircleMemberRow, CirclePost, CirclePostInput, CircleReview, CircleView, CreateCircleInput, CreateEventInput, MyCircles, PostReportReason, RsvpStatus, UpdateCircleInput, UpdateEventInput } from './circles';
 import type { CallHistoryPage, CallJoin, CallLink, CallLinkJoin, CallLinkPreview, CallMedia, CallView, AttachmentInput, AttachmentKind, ChatMessage, ChatOverview, CreatePollInput, CommunityInfo, CommunityInvitePreview, CommunityJoinResult, CommunityMember, CommunityReport, CommunitySummary, ChatPrefsInput, ReportInput, SharedPage, SharedTab, SearchResults, ConversationPage, ConversationSummary, GroupInfo, MessageInfo, StarredItem, GroupSettings, InvitePreview, JoinRequest, JoinResult, MemberReceipt, MessagePage, SendResult } from './chat';
 
+/** How long the apps wait for Jack's AI: a little over the server's 150-second limit for a picture. */
+export const AI_ASK_TIMEOUT_MS = 170_000;
+
 export interface TokenStore {
   get(): Tokens | null | Promise<Tokens | null>;
   set(tokens: Tokens | null): void | Promise<void>;
@@ -41,7 +44,7 @@ export class YaysClient {
   }
 
   // ---- low level ----
-  async request<T>(method: string, path: string, body?: unknown, opts: { auth?: boolean; retry?: boolean } = {}): Promise<T> {
+  async request<T>(method: string, path: string, body?: unknown, opts: { auth?: boolean; retry?: boolean; timeoutMs?: number } = {}): Promise<T> {
     const auth = opts.auth ?? true;
     const headers: Record<string, string> = { accept: 'application/json' };
     if (body !== undefined) headers['content-type'] = 'application/json';
@@ -53,7 +56,7 @@ export class YaysClient {
       if (t) { headers.authorization = `Bearer ${t.accessToken}`; used = t.accessToken; }
     }
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), this.o.timeoutMs ?? 20000);
+    const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? this.o.timeoutMs ?? 20000);
     let res: Response;
     try {
       res = await this.f(this.o.baseUrl.replace(/\/$/, '') + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl.signal });
@@ -347,7 +350,8 @@ export class YaysClient {
   // ---- Jack's AI ----
   aiChats() { return this.request<AiChatSummary[]>('GET', '/v1/ai/chats'); }
   aiChat(id: string) { return this.request<AiChat>('GET', `/v1/ai/chats/${encodeURIComponent(id)}`); }
-  aiAsk(chatId: string | null, text: string, mode: AiMode = 'chat', editOf?: { messageId: string; n: number }) { return this.request<AiReply>('POST', chatId ? `/v1/ai/chats/${encodeURIComponent(chatId)}/messages` : '/v1/ai/chats', { text, mode, ...(editOf ? { editOf } : {}) }); }
+  /** Jack's AI: pictures take 30–90 seconds and searched answers can take a minute, so this waits up to the server's own limit (QA TC-07). */
+  aiAsk(chatId: string | null, text: string, mode: AiMode = 'chat', editOf?: { messageId: string; n: number }) { return this.request<AiReply>('POST', chatId ? `/v1/ai/chats/${encodeURIComponent(chatId)}/messages` : '/v1/ai/chats', { text, mode, ...(editOf ? { editOf } : {}) }, { timeoutMs: AI_ASK_TIMEOUT_MS }); }
   aiInfo() { return this.request<AiInfo>('GET', '/v1/ai/info'); }
   aiShare(messageId: string, conversationId: string, opts: { n?: number; caption?: string } = {}) { return this.request<{ messageId: string; conversationId: string }>('POST', `/v1/ai/messages/${encodeURIComponent(messageId)}/share`, { conversationId, ...opts }); }
   aiUpdateChat(id: string, v: { title?: string; saved?: boolean }) { return this.request<AiChatSummary>('PATCH', `/v1/ai/chats/${encodeURIComponent(id)}`, v); }

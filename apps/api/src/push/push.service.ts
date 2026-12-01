@@ -80,6 +80,7 @@ export class PushService {
   readonly prefs: Collection<ChatPrefDoc>;
   private readonly users: Collection<UserDoc>;
   private readonly convs: Collection<{ _id: ObjectId; seq: number; members: ObjectId[]; lastAt: Date }>;
+  private readonly msgs: Collection<{ convId: ObjectId; seq: number; senderId: ObjectId; type: string; deletedAt?: Date; hiddenFor?: ObjectId[] }>;
   private readonly receipts: Collection<{ _id: string; convId: ObjectId; userId: ObjectId; readSeq: number; fromSeq?: number }>;
   private readonly sender: Sender;
   readonly publicKey: string;
@@ -95,6 +96,7 @@ export class PushService {
     this.users = db.collection(C.users);
     this.convs = db.collection(C.conversations);
     this.receipts = db.collection(C.receipts);
+    this.msgs = db.collection(C.messages);
     let pub = c.VAPID_PUBLIC_KEY, priv = c.VAPID_PRIVATE_KEY;
     if (!pub || !priv) { const k = keys ?? webpush.generateVAPIDKeys(); pub = k.publicKey; priv = k.privateKey; } // dev only (config refuses this in production)
     this.publicKey = pub;
@@ -189,10 +191,28 @@ export class PushService {
         body: n && !n.preview && m.type !== 'system' ? (c.kind === 'group' ? `${sender.split(' ')[0]} sent a message` : 'New message')
           : c.kind === 'group' && m.type !== 'system' ? `${sender.split(' ')[0]}: ${preview}` : preview,
       };
+      // Several unread messages in one chat: the chat's notification says how many (QA TC-03). Each new one
+      // replaces the last on the phone (same tag / collapse id), so the count stays current.
+      const unread = await this.unreadIn(c._id, new ObjectId(uid), m.seq);
+      if (unread > 1) payload.title = `${payload.title} · ${unread} new messages`;
       // iPhones show the number of chats with unread messages on the app icon.
       const badge = list.some((s) => s.kind === 'apns') ? await this.unreadChats(new ObjectId(uid)) : undefined;
-      await Promise.all(list.map((s) => this.deliver(s, s.kind === 'apns' ? { ...payload, badge } : payload)));
+      const results = await Promise.all(list.map((s) => this.deliver(s, s.kind === 'apns' ? { ...payload, badge } : payload)));
+      // The notification reached their phone or browser, so the sender's tick turns to delivered even though the
+      // app isn't running there to say so (QA TC-01).
+      if (results.includes('ok') && m.type !== 'system') this.onDelivered?.(new ObjectId(uid), m.conversationId, m.seq);
     }
+  }
+
+  /** Set by the app: marks a message delivered to someone whose device accepted its notification. */
+  onDelivered?: (userId: ObjectId, conversationId: string, seq: number) => void;
+
+  /** Messages from other people in this chat, after the person's read point, up to `seq` (system lines don't count). */
+  async unreadIn(convId: ObjectId, userId: ObjectId, seq: number) {
+    const r = await this.receipts.findOne({ userId, convId }, { projection: { readSeq: 1, fromSeq: 1 } });
+    const from = Math.max(r?.readSeq ?? 0, r?.fromSeq ?? 0);
+    if (seq <= from) return 0;
+    return this.msgs.countDocuments({ convId, seq: { $gt: from, $lte: seq }, senderId: { $ne: userId }, type: { $ne: 'system' }, deletedAt: { $exists: false }, hiddenFor: { $ne: userId } }, { limit: 100 });
   }
 
   /** How many of my chats have messages I haven't read (for the iPhone app icon's badge). */
@@ -243,13 +263,14 @@ export class PushService {
     return this.apns ? this.apns.send(token, payload, !!s.sandbox, s.kind === 'voip') : 'off';
   }
 
-  private async deliver(s: PushSubDoc, payload: PushPayload) {
+  private async deliver(s: PushSubDoc, payload: PushPayload): Promise<'ok' | 'gone' | 'off' | 'failed'> {
     try {
       const r = await this.sendTo(s, payload);
-      if (r === 'off') return; // this server has no keys for that kind of phone
+      if (r === 'off') return r; // this server has no keys for that kind of phone
       if (r === 'gone') await this.subs.deleteOne({ _id: s._id });
       else await this.subs.updateOne({ _id: s._id }, { $set: { lastOkAt: new Date() } });
-    } catch (e) { this.log.warn({ err: e, endpoint: s.endpoint.slice(0, 60) }, 'push delivery failed'); }
+      return r;
+    } catch (e) { this.log.warn({ err: e, endpoint: s.endpoint.slice(0, 60) }, 'push delivery failed'); return 'failed'; }
   }
 
   // ---- focus, reported by each live connection ----
