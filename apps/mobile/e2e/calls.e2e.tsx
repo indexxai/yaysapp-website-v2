@@ -3,7 +3,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Keychain from 'react-native-keychain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DeviceEventEmitter, NativeModules, Platform, Vibration } from 'react-native';
+import { DeviceEventEmitter, NativeModules, Platform, StyleSheet, Vibration } from 'react-native';
 import App from '../App';
 import { resetApiForTests } from '../src/lib/api';
 import { API } from './helpers';
@@ -110,6 +110,9 @@ describe('Calls on mobile, against the real API and LiveKit', () => {
     const cam = screen.getByTestId('float-presenter');
     expect(within(cam).getByText('Sara')).toBeTruthy();
     expect(screen.getByTestId('local-video')).toBeTruthy();
+    // Her tile and mine don't sit on top of each other: mine moves aside when hers appears (found on the emulator).
+    const place = (id: string) => JSON.stringify(StyleSheet.flatten(screen.getByTestId(id).props.style).transform);
+    await waitFor(() => expect(place('local-video')).not.toBe(place('float-presenter')));
     // TC-06: tapping a floating tile makes it the big view; the screen moves into a tile, and back.
     fireEvent(cam, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     expect(await screen.findByTestId('main-video')).toBeTruthy();

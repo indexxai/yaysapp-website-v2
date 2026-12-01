@@ -347,15 +347,23 @@ function useShareNotice(sharerId: string | null, sharerName: string | null) {
 
 /**
  * A video in a small floating window over the call: drag it anywhere (it stays inside the screen), tap it to swap it
- * with the big view. Tiles start in the top corners, one below the other.
+ * with the big view. Tiles start in the bottom-right corner above the buttons, stacked upwards, clear of the notices
+ * at the top. A tile nobody has dragged moves to its new place when tiles come or go, so two never sit on top of
+ * each other (one appearing when someone starts sharing used to cover yours).
  */
 function FloatingVideo({ children, label, slot, onPress, testID }: { children: ReactNode; label: string; slot: number; onPress?: () => void; testID: string }) {
   const { width, height } = useWindowDimensions();
   const W = 108, H = 156;
-  const start = { x: width - W - 16, y: 110 + slot * (H + 12) };
-  const pos = useRef(new Animated.ValueXY(start)).current;
-  const at = useRef(start);
+  const startX = width - W - 16, startY = Math.max(110, height - 260 - H - slot * (H + 12));
+  const pos = useRef(new Animated.ValueXY({ x: startX, y: startY })).current;
+  const at = useRef({ x: startX, y: startY });
   const moved = useRef(false);
+  const dragged = useRef(false);
+  useEffect(() => {
+    if (dragged.current || (at.current.x === startX && at.current.y === startY)) return;
+    at.current = { x: startX, y: startY };
+    Animated.spring(pos, { toValue: at.current, useNativeDriver: false, bounciness: 4 }).start();
+  }, [startX, startY, pos]);
   const pan = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
@@ -366,6 +374,7 @@ function FloatingVideo({ children, label, slot, onPress, testID }: { children: R
     },
     onPanResponderRelease: (_e, g) => {
       if (!moved.current) { onPress?.(); return; }
+      dragged.current = true;
       const x = Math.min(Math.max(8, at.current.x + g.dx), width - W - 8), y = Math.min(Math.max(40, at.current.y + g.dy), height - H - 120);
       at.current = { x, y };
       Animated.spring(pos, { toValue: { x, y }, useNativeDriver: false, bounciness: 4 }).start();
