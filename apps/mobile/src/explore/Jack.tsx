@@ -22,7 +22,7 @@ const MODES: Array<{ id: AiMode; label: string; icon: IconName; hint: string }> 
 ];
 const SUGGEST = ['Give me 3 post ideas for my community', 'Translate “See you at 7” into Urdu', 'How do BTCY token rewards work?', 'Write a one-page event proposal'];
 const groupOf = (c: AiChatSummary) => (c.saved ? 'Saved' : new Date(c.updatedAt).toDateString() === new Date().toDateString() ? 'Today' : 'Earlier');
-const working = (mode: AiMode, editing: boolean, hasDoc: boolean) => (editing ? 'Changing the picture… about 15 seconds' : mode === 'image' ? 'Making the picture… about 15 seconds' : mode === 'document' ? (hasDoc ? 'Updating the document…' : 'Writing the document…') : mode === 'search' ? 'Searching the web…' : 'Thinking…');
+const working = (mode: AiMode, editing: boolean, hasDoc: boolean) => (editing ? 'Changing the picture… this can take up to a minute' : mode === 'image' ? 'Making the picture… this can take up to a minute' : mode === 'document' ? (hasDoc ? 'Updating the document…' : 'Writing the document…') : mode === 'search' ? 'Searching the web…' : 'Thinking…');
 
 /** Jack's AI: conversations, web answers with sources, documents and pictures. */
 export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: () => void; openChat: (conversationId: string) => void }) {

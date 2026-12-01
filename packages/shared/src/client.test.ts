@@ -56,3 +56,15 @@ test('rate-limit details expose retryAfter', async () => {
   const s = setup(() => json(429, { error: { code: 'rate_limited', message: 'Wait', details: { retryAfter: 27 } } }));
   await assert.rejects(() => s.c.startPhone('+923001234567'), (e: unknown) => e instanceof ApiError && e.retryAfter === 27);
 });
+test("QA TC-07: Jack's AI waits for a slow picture; other requests still give up after the usual 20 seconds", async () => {
+  // Records the timeout each request sets (the timers never fire here).
+  const real = globalThis.setTimeout;
+  const timers: Array<{ ms: number }> = [];
+  globalThis.setTimeout = ((fn: () => void, ms: number) => { timers.push({ ms }); return real(fn, 0 * ms + 1e9); }) as typeof setTimeout;
+  try {
+    const s = setup(async () => json(200, { ok: true }));
+    await s.c.aiAsk(null, 'draw a cat', 'image');
+    await s.c.me();
+    assert.deepStrictEqual(timers.map((t) => t.ms), [170_000, 20_000]);
+  } finally { globalThis.setTimeout = real; }
+});

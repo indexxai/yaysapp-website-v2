@@ -78,7 +78,8 @@ export class OpenAiImages implements ImageProvider {
 
   generate(o: { prompt: string; n: number }) {
     return this.withModel(async (model) => {
-      if (!model.startsWith('dall-e')) return this.call('/images/generations', model, { json: { model, prompt: o.prompt, n: o.n, size: `${SIZE}x${SIZE}` } });
+      // Medium quality: about twice as fast as the default (high), which keeps a picture well under a minute.
+      if (!model.startsWith('dall-e')) return this.call('/images/generations', model, { json: { model, prompt: o.prompt, n: o.n, size: `${SIZE}x${SIZE}`, quality: 'medium' } });
       // DALL·E 3 makes one picture per request and has to be asked for the picture itself.
       const all: MadeImage[] = [];
       for (let i = 0; i < o.n; i++) all.push(...await this.call('/images/generations', model, { json: { model, prompt: o.prompt, n: 1, size: `${SIZE}x${SIZE}`, response_format: 'b64_json' } }));

@@ -176,7 +176,7 @@ function Ai() {
               </div>
             )}
             {chat?.messages.map((m) => <Bubble key={m.id} m={m} onBroken={relink} onOpenPanel={openPanel} onEdit={(img) => { setEditing({ messageId: m.id, n: img.n, url: img.url }); input.current?.focus(); }} onShare={(n) => setSharing(n === undefined ? { messageId: m.id, label: m.document?.title ?? 'Document' } : { messageId: m.id, n, label: `Picture ${n}` })} />)}
-            {pending && (<><div className="ys-bubble ys-bubble--me p2-ai__me">{pending}</div><div className="p2-ai__bot"><img src="/brand/jack.png" alt="" /><div className="p2-ai__working"><span className="ys-spin" aria-hidden />{editing ? 'Changing the picture… about 15 seconds' : mode === 'image' ? 'Making the picture… about 15 seconds' : mode === 'document' ? (doc ? 'Updating the document…' : 'Writing the document…') : mode === 'search' ? 'Searching the web…' : 'Thinking…'}</div></div></>)}
+            {pending && (<><div className="ys-bubble ys-bubble--me p2-ai__me">{pending}</div><div className="p2-ai__bot"><img src="/brand/jack.png" alt="" /><div className="p2-ai__working"><span className="ys-spin" aria-hidden />{editing ? 'Changing the picture… this can take up to a minute' : mode === 'image' ? 'Making the picture… this can take up to a minute' : mode === 'document' ? (doc ? 'Updating the document…' : 'Writing the document…') : mode === 'search' ? 'Searching the web…' : 'Thinking…'}</div></div></>)}
           </div>
           <div className="p2-ai__foot">
             {error && <Banner>{error}</Banner>}

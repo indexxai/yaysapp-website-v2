@@ -568,6 +568,9 @@ textarea.ys-input { min-height: 110px; resize: vertical; padding-top: 10px; font
 .call__mini { appearance: none; border: 0; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.1); color: #ffffff; display: grid; place-items: center; cursor: pointer; }
 .call__mini:hover { background: rgba(255,255,255,.18); }
 .call__error { padding: 0 24px 8px; max-width: 640px; }
+/* "Aman started sharing their screen": floats over the call for a few seconds. */
+.call__notice { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: #ffffff; color: #1f1a16; font-weight: 700; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.35); animation: call-notice-in .2s ease-out; }
+@keyframes call-notice-in { from { opacity: 0; transform: translate(-50%, -6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .call__stage { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 0 24px; }
 .call__present { position: relative; flex: 1; min-width: 0; border-radius: 28px; overflow: hidden; background: #000; display: flex; flex-direction: column; }
 /* The call room is dark in either theme, so the presenter's name is always light on dark (it was white on white in dark mode). */

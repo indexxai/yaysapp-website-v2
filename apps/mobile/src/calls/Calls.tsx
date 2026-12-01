@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Modal, NativeModules, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Vibration, View } from 'react-native';
+import { Animated, Modal, NativeModules, PanResponder, Platform, Pressable, ScrollView, StatusBar, StyleSheet, useWindowDimensions, Vibration, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VideoView } from '@livekit/react-native';
 import { ConnectionQuality, Track, type Participant, type VideoTrack } from 'livekit-client';
@@ -193,6 +193,8 @@ function CallScreen({ session }: { session: CallSession }) {
   const [adding, setAdding] = useState(false);
   // Over full-screen video, a tap hides the buttons and name, and another tap brings them back (QA #18).
   const [chromeHidden, setChromeHidden] = useState(false);
+  // Which video is full screen when you've swapped one in from a floating tile (null: the usual one).
+  const [mainKey, setMainKey] = useState<string | null>(null);
   const room = session.room;
   const remotes = [...room.remoteParticipants.values()];
   const everyone: Participant[] = [room.localParticipant, ...remotes];
@@ -205,6 +207,11 @@ function CallScreen({ session }: { session: CallSession }) {
   const photoOf = (p: Participant) => view.participants.find((x) => x.userId === (p.isLocal ? me : p.identity))?.photoUrl ?? null;
   const weak = live && (room.localParticipant.connectionQuality === ConnectionQuality.Poor || remotes.some((p) => p.connectionQuality === ConnectionQuality.Poor));
   const hangUp = () => { void session.hangUp().then(calls.close); };
+  // A short notice when someone starts or stops sharing their screen (QA TC-04).
+  const sharerId = remotes.find((p) => screenTrack(p))?.identity ?? null;
+  const sharerName = sharerId ? nameOf(remotes.find((p) => p.identity === sharerId)!) : null;
+  const shareNotice = useShareNotice(sharerId, sharerName);
+  useEffect(() => { if (!sharerId) setMainKey(null); }, [sharerId]);
 
   if (session.minimized) {
     return (
@@ -227,10 +234,21 @@ function CallScreen({ session }: { session: CallSession }) {
   // Someone sharing their screen fills the screen, whole (not cropped), in any call (QA #05).
   const presenter = remotes.find((p) => screenTrack(p));
   const remoteVideo = !presenter && view.kind === 'direct' ? remotes.find((p) => camTrack(p)) : undefined;
-  const fullVideo = !!presenter || !!remoteVideo;
-  const hide = chromeHidden && fullVideo && live;
   const myVideo = camTrack(room.localParticipant);
-  // Tiles are for group calls. One to one, it's the other person: their video full screen, or their photo while
+  // What can show full screen or in a floating tile (QA TC-05 / TC-06): the shared screen, the presenter's camera
+  // (kept alongside their screen), the other person's camera one to one, and mine. The big one is the shared screen,
+  // else the other person; tapping a floating tile swaps it into the big view.
+  const videos: Array<{ key: string; track: VideoTrack; label: string; fit: 'contain' | 'cover'; mirror?: boolean }> = [];
+  if (presenter) videos.push({ key: 'screen', track: screenTrack(presenter)!, label: `${nameOf(presenter)}’s screen`, fit: 'contain' });
+  const presenterCam = presenter ? camTrack(presenter) : undefined;
+  if (presenter && presenterCam) videos.push({ key: 'presenter', track: presenterCam, label: nameOf(presenter), fit: 'cover' });
+  if (remoteVideo) videos.push({ key: 'remote', track: camTrack(remoteVideo)!, label: nameOf(remoteVideo), fit: 'cover' });
+  if ((view.kind === 'direct' || presenter) && myVideo) videos.push({ key: 'me', track: myVideo, label: 'You', fit: 'cover', mirror: session.frontCamera });
+  const fullVideo = !!presenter || !!remoteVideo;
+  const main = fullVideo ? videos.find((v) => v.key === mainKey) ?? videos[0] : undefined;
+  const floating = fullVideo ? videos.filter((v) => v !== main) : videos;
+  const hide = chromeHidden && fullVideo && live;
+  // One to one, it's the other person: their video full screen, or their photo while
   // their camera is off, with you in the corner whenever your camera is on.
   const tiles = anyVideo && view.kind !== 'direct' && !presenter;
   const headTitle = fullVideo || tiles;
@@ -239,8 +257,7 @@ function CallScreen({ session }: { session: CallSession }) {
       <StatusBar barStyle="light-content" />
       <View testID="call-screen" accessibilityLabel={`${view.media === 'video' ? 'Video' : 'Voice'} call with ${view.title}`} style={[styles.fill, { backgroundColor: C.bg }]}>
         {/* A one-to-one video call: the other person fills the screen, you in the corner. */}
-        {presenter ? <View testID="screen-share" style={[StyleSheet.absoluteFillObject, { backgroundColor: '#000' }]}><VideoView videoTrack={screenTrack(presenter)} objectFit="contain" style={StyleSheet.absoluteFillObject} /></View>
-          : remoteVideo ? <VideoView videoTrack={camTrack(remoteVideo)} objectFit="cover" style={StyleSheet.absoluteFillObject} /> : null}
+        {main ? <View testID={main.key === 'screen' ? 'screen-share' : 'main-video'} accessibilityLabel={main.label} style={[StyleSheet.absoluteFillObject, { backgroundColor: '#000' }]}><VideoView videoTrack={main.track} objectFit={main.fit} mirror={main.mirror} style={StyleSheet.absoluteFillObject} /></View> : null}
         {fullVideo && live ? <Pressable testID="call-video-tap" accessibilityRole="button" accessibilityLabel={hide ? 'Show call controls' : 'Hide call controls'} onPress={() => setChromeHidden((v) => !v)} style={StyleSheet.absoluteFillObject} /> : null}
         <SafeAreaView style={styles.fill} pointerEvents="box-none">
           {hide ? null : <>
@@ -254,6 +271,7 @@ function CallScreen({ session }: { session: CallSession }) {
             <View style={{ width: 40 }} />
           </View>
           {session.error ? <View style={{ paddingHorizontal: 16 }}><Banner tone="warning">{session.error}</Banner></View> : null}
+          {shareNotice ? <View testID="share-notice" accessibilityLiveRegion="polite" style={[styles.chip, { backgroundColor: '#ffffff' }]}><Icon name="screen-share" size={14} color="#1f1a16" /><Text style={{ color: '#1f1a16', fontSize: 13, fontWeight: '700' }}>{shareNotice}</Text></View> : null}
           {presenter ? <View testID="sharing-chip" style={styles.chip}><Icon name="screen-share" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>{nameOf(presenter)} is sharing their screen</Text></View> : null}
           {session.sharing ? <View testID="my-share-chip" style={styles.chip}><Icon name="screen-share" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>You’re sharing your screen</Text></View> : null}
           {weak ? <View style={styles.chip}><Icon name="alert-triangle" size={14} color={C.ink} /><Text style={{ color: C.ink, fontSize: 13 }}>Weak connection. Video lowered to keep the call going.</Text></View> : null}
@@ -287,8 +305,13 @@ function CallScreen({ session }: { session: CallSession }) {
               </View>
             )}
 
-          {/* You, in the corner of a one-to-one video call. */}
-          {(view.kind === 'direct' || presenter) && myVideo ? <View testID="local-video" pointerEvents="none" style={styles.selfie}><VideoView videoTrack={myVideo} objectFit="cover" mirror={session.frontCamera} zOrder={1} style={StyleSheet.absoluteFillObject} /></View> : null}
+          {/* The other videos float in the corners: drag one anywhere, tap it to make it the big one (QA TC-06). */}
+          {(fullVideo || view.kind === 'direct') ? floating.map((v, i) => (
+            <FloatingVideo key={v.key} testID={v.key === 'me' ? 'local-video' : `float-${v.key}`} label={v.label} slot={i}
+              onPress={fullVideo ? () => setMainKey(v.key) : undefined}>
+              <VideoView videoTrack={v.track} objectFit={v.fit} mirror={v.mirror} zOrder={1} style={StyleSheet.absoluteFillObject} />
+            </FloatingVideo>
+          )) : null}
 
           {hide || !live ? null : <ShareScreenButton session={session} />}
           {hide ? null : <View style={styles.controls}>
@@ -303,6 +326,67 @@ function CallScreen({ session }: { session: CallSession }) {
         {adding && view.conversationId ? <AddPeople call={view} onClose={() => setAdding(false)} /> : null}
       </View>
     </Modal>
+  );
+}
+
+/** "Aman started sharing their screen" / "Aman stopped sharing" for a few seconds after it happens. */
+function useShareNotice(sharerId: string | null, sharerName: string | null) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const prev = useRef<{ id: string | null; name: string | null }>({ id: sharerId, name: sharerName });
+  useEffect(() => {
+    const was = prev.current;
+    prev.current = { id: sharerId, name: sharerName };
+    if (was.id === sharerId) return;
+    const first = (n: string | null) => (n ?? 'Someone').split(' ')[0];
+    setNotice(sharerId ? `${first(sharerName)} started sharing their screen` : `${first(was.name)} stopped sharing their screen`);
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [sharerId, sharerName]);
+  return notice;
+}
+
+/**
+ * A video in a small floating window over the call: drag it anywhere (it stays inside the screen), tap it to swap it
+ * with the big view. Tiles start in the bottom-right corner above the buttons, stacked upwards, clear of the notices
+ * at the top. A tile nobody has dragged moves to its new place when tiles come or go, so two never sit on top of
+ * each other (one appearing when someone starts sharing used to cover yours).
+ */
+function FloatingVideo({ children, label, slot, onPress, testID }: { children: ReactNode; label: string; slot: number; onPress?: () => void; testID: string }) {
+  const { width, height } = useWindowDimensions();
+  const W = 108, H = 156;
+  const startX = width - W - 16, startY = Math.max(110, height - 260 - H - slot * (H + 12));
+  const pos = useRef(new Animated.ValueXY({ x: startX, y: startY })).current;
+  const at = useRef({ x: startX, y: startY });
+  const moved = useRef(false);
+  const dragged = useRef(false);
+  useEffect(() => {
+    if (dragged.current || (at.current.x === startX && at.current.y === startY)) return;
+    at.current = { x: startX, y: startY };
+    Animated.spring(pos, { toValue: at.current, useNativeDriver: false, bounciness: 4 }).start();
+  }, [startX, startY, pos]);
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) + Math.abs(g.dy) > 6,
+    onPanResponderGrant: () => { moved.current = false; },
+    onPanResponderMove: (_e, g) => {
+      if (Math.abs(g.dx) + Math.abs(g.dy) > 6) moved.current = true;
+      pos.setValue({ x: at.current.x + g.dx, y: at.current.y + g.dy });
+    },
+    onPanResponderRelease: (_e, g) => {
+      if (!moved.current) { onPress?.(); return; }
+      dragged.current = true;
+      const x = Math.min(Math.max(8, at.current.x + g.dx), width - W - 8), y = Math.min(Math.max(40, at.current.y + g.dy), height - H - 120);
+      at.current = { x, y };
+      Animated.spring(pos, { toValue: { x, y }, useNativeDriver: false, bounciness: 4 }).start();
+    },
+  }), [height, onPress, pos, width]);
+  return (
+    <Animated.View testID={testID} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={onPress ? `${label}. Tap to show it big, or drag to move it.` : label}
+      accessibilityActions={onPress ? [{ name: 'activate' }] : undefined} onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === 'activate') onPress?.(); }}
+      {...pan.panHandlers} style={[styles.floatBox, { width: W, height: H, transform: pos.getTranslateTransform() }]}>
+      {children}
+      <View pointerEvents="none" style={styles.floatLabel}><Text numberOfLines={1} style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{label}</Text></View>
+    </Animated.View>
   );
 }
 
@@ -399,7 +483,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, justifyContent: 'center' },
   tile: { width: '47%', aspectRatio: 3 / 4, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2520', borderWidth: 2, borderColor: 'transparent' },
   tileLabel: { position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)', maxWidth: '90%' },
-  selfie: { position: 'absolute', right: 16, top: 110, width: 108, height: 156, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2c2520', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' },
+  floatBox: { position: 'absolute', left: 0, top: 0, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2c2520', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', zIndex: 20, elevation: 8 },
+  floatLabel: { position: 'absolute', left: 6, bottom: 6, right: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.45)', alignSelf: 'flex-start' },
   toastWrap: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 50 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 8, margin: 12, padding: 8, borderRadius: 18, backgroundColor: '#ffffff', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, elevation: 6 },
   /** Above the tab bar and the message box, so neither the header nor what you type is covered. */

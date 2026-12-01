@@ -148,8 +148,12 @@ describe('Privacy', () => {
     const m2 = (await t.http.post(`/v1/conversations/${c}/messages`).set(sara.auth).send({ clientId: cid(), text: 'maybe' }).expect(200)).body.message;
     await t.http.post(`/v1/conversations/${c}/read`).set(ali.auth).send({ seq: m2.seq }).expect(200);
     expect(((await t.http.get(`/v1/conversations/${c}`).set(sara.auth).expect(200)).body as ConversationSummary).receipts[ali.id].readSeq).toBe(0);
+    // QA TC-02: Sara replying doesn't give her reading away live either (it used to turn Ali's ticks blue).
+    const live = new Promise<{ readSeq: number; deliveredSeq: number }>((r) => a.on('receipt', (p) => { if (p.userId === sara.id && p.deliveredSeq > m2.seq) r(p); }));
+    const m3 = (await t.http.post(`/v1/conversations/${c}/messages`).set(sara.auth).send({ clientId: cid(), text: 'ok, read it' }).expect(200)).body.message;
+    expect(await live).toEqual(expect.objectContaining({ deliveredSeq: m3.seq, readSeq: 0 }));
     await t.http.put('/v1/me/privacy').set(sara.auth).send({ readReceipts: true }).expect(200);
-    expect(((await t.http.get(`/v1/conversations/${c}`).set(ali.auth).expect(200)).body as ConversationSummary).receipts[sara.id].readSeq).toBe(m2.seq);
+    expect(((await t.http.get(`/v1/conversations/${c}`).set(ali.auth).expect(200)).body as ConversationSummary).receipts[sara.id].readSeq).toBe(m3.seq);
   });
 
   it('only people I chat with can add me to groups', async () => {

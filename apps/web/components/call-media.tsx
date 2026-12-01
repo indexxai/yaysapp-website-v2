@@ -168,6 +168,10 @@ export function CallScreen({ session }: { session: CallSession }) {
   const hangUp = () => { void session.hangUp().then(close); };
   const copyLink = async () => { if (!view.linkCode) return; try { await navigator.clipboard.writeText(`${location.origin}/call/${view.linkCode}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ } };
 
+  // A short notice when someone else starts or stops sharing their screen (QA TC-04).
+  const sharer = remotes.find((p) => p.isScreenShareEnabled);
+  const shareNotice = useShareNotice(sharer?.identity ?? null, sharer ? nameOf(sharer) : null);
+
   if (session.minimized) {
     return (
       <div className="call-mini" role="region" aria-label={`Call with ${view.title}`}>
@@ -206,6 +210,7 @@ export function CallScreen({ session }: { session: CallSession }) {
         <button type="button" className="call__mini" onClick={() => session.setMinimized(true)} aria-label="Mini window"><Icon name="chevron-down" size={20} /></button>
       </header>
       {session.error && <div className="call__error"><Banner tone="warning">{session.error}</Banner></div>}
+      {shareNotice && <div className="call__notice" role="status" data-testid="share-notice"><Icon name="screen-share" size={16} />{shareNotice}</div>}
       {view.hostIds.includes(me) && <JoinRequests call={view} inline />}
       {anyVideo ? (
         <div className="call__stage">
@@ -243,6 +248,22 @@ export function CallScreen({ session }: { session: CallSession }) {
       {adding && view.conversationId && <AddPeopleDialog call={view} onClose={() => setAdding(false)} />}
     </div>
   );
+}
+
+/** "Aman started sharing their screen" / "Aman stopped sharing their screen" for a few seconds after it happens. */
+function useShareNotice(sharerId: string | null, sharerName: string | null) {
+  const [notice, setNotice] = useState<string | null>(null);
+  const prev = useRef<{ id: string | null; name: string | null }>({ id: sharerId, name: sharerName });
+  useEffect(() => {
+    const was = prev.current;
+    prev.current = { id: sharerId, name: sharerName };
+    if (was.id === sharerId) return;
+    const first = (n: string | null) => (n ?? 'Someone').split(' ')[0];
+    setNotice(sharerId ? `${first(sharerName)} started sharing their screen` : `${first(was.name)} stopped sharing their screen`);
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [sharerId, sharerName]);
+  return notice;
 }
 
 function DevicesDialog({ session, onClose }: { session: CallSession; onClose: () => void }) {

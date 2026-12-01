@@ -564,7 +564,13 @@ export class ChatService {
     if (hiddenFrom) message.held = true; // only the sender's own devices get this message
     const to = hiddenFrom ? c.members.filter((x) => !x.equals(hiddenFrom!)) : c.members;
     this.events.messageCreated(to, message);
-    this.events.receiptChanged(to, message.conversationId, me.toHexString(), { deliveredSeq: m.seq, readSeq: m.seq });
+    // Sending means I've read the chat up to here. With read receipts off on either side of a direct chat, the
+    // other person only learns it was delivered: replying mustn't turn their ticks blue (QA TC-02).
+    const peer = c.kind === 'direct' ? to.find((x) => !x.equals(me)) : undefined;
+    if (peer && !(await this.receiptsShared(me, peer))) {
+      this.events.receiptChanged([me], message.conversationId, me.toHexString(), { deliveredSeq: m.seq, readSeq: m.seq });
+      this.events.receiptChanged([peer], message.conversationId, me.toHexString(), { deliveredSeq: m.seq, readSeq: 0 });
+    } else this.events.receiptChanged(to, message.conversationId, me.toHexString(), { deliveredSeq: m.seq, readSeq: m.seq });
     try { this.onSent(me, c); } catch { /* points never block a message */ }
     return { message, duplicate: false };
   }

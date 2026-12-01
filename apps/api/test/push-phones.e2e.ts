@@ -39,6 +39,32 @@ describe('Phone notifications: registering the app', () => {
     await t.http.delete('/v1/push/devices').set(ali.auth).send({ token: FCM_TOKEN }).expect(204);
     expect(await t.db.collection('yc_push_subscriptions').countDocuments({ userId: doc!.userId })).toBe(1);
   });
+
+  it('QA TC-01 / TC-03: the notification reaching the phone marks the message delivered; more unread messages show a count', async () => {
+    const rafay = await makeUser(t, 'Rafay'), noor = await makeUser(t, 'Noor');
+    // Noor's phone is in her pocket: no app running, just a registered iPhone.
+    await t.http.post('/v1/push/devices').set(noor.auth).send({ platform: 'ios', token: 'c'.repeat(64), sandbox: true }).expect(204);
+    const c = (await t.http.post('/v1/conversations/direct').set(rafay.auth).send({ userId: noor.id }).expect(200)).body;
+    const m1 = (await say(t, rafay, c.id, 'Are you coming?')).body.message;
+    const receiptOf = async () => (await t.http.get('/v1/conversations').set(rafay.auth).expect(200)).body.items.find((x: { id: string }) => x.id === c.id).receipts[noor.id];
+    let r: { deliveredSeq: number; readSeq: number } | undefined;
+    for (let i = 0; i < 40; i++) { r = await receiptOf(); if ((r?.deliveredSeq ?? 0) >= m1.seq) break; await sleep(50); }
+    expect(r).toEqual({ deliveredSeq: m1.seq, readSeq: 0 }); // two grey ticks, not blue
+    let got = await pushes(noor);
+    expect(got[0]!.payload).toMatchObject({ title: 'Rafay', body: 'Are you coming?' }); // newest first
+    await say(t, rafay, c.id, 'I am outside');
+    const m3 = (await say(t, rafay, c.id, 'Hello??')).body.message;
+    for (let i = 0; i < 40 && got.length < 3; i++) { got = await pushes(noor); await sleep(50); }
+    expect(got.map((p) => p.payload.title).reverse()).toEqual(['Rafay', 'Rafay · 2 new messages', 'Rafay · 3 new messages']);
+    expect(got[0]!.payload.body).toBe('Hello??');
+    for (let i = 0; i < 40; i++) { r = await receiptOf(); if ((r?.deliveredSeq ?? 0) >= m3.seq) break; await sleep(50); }
+    expect(r!.deliveredSeq).toBe(m3.seq);
+    // Noor reads, then gets one more: back to a single message.
+    await t.http.post(`/v1/conversations/${c.id}/read`).set(noor.auth).send({ seq: m3.seq }).expect(200);
+    await say(t, rafay, c.id, 'Thanks');
+    for (let i = 0; i < 40 && got.filter((p) => p.payload.type === 'message').length < 4; i++) { got = await pushes(noor); await sleep(50); }
+    expect(got.filter((p) => p.payload.type === 'message')[0]!.payload.title).toBe('Rafay');
+  });
 });
 
 describe('Phone notifications: delivery to Firebase and Apple', () => {
