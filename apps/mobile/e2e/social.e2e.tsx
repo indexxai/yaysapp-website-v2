@@ -15,7 +15,7 @@ import { call, say, user, type U } from './people';
 const store = (Keychain as unknown as { __store: Map<string, string> }).__store;
 const google = (jest.requireMock('@react-native-google-signin/google-signin') as { __google: { __next: unknown } }).__google;
 const { InAppBrowser } = jest.requireMock('react-native-inappbrowser-reborn') as { InAppBrowser: { openAuth: jest.Mock } };
-const ios = (jest.requireMock('@react-native-community/push-notification-ios') as { default: { __emit: (t: string, a: unknown) => void; __allow: boolean; __delivered: unknown[]; __removed: string[]; requestPermissions: jest.Mock } }).default;
+const ios = (jest.requireMock('@react-native-community/push-notification-ios') as { default: { __emit: (t: string, a: unknown) => void; __allow: boolean; __delivered: unknown[]; __removed: string[]; requestPermissions: jest.Mock; setApplicationIconBadgeNumber: jest.Mock } }).default;
 function launch(u?: U) {
   if (u) store.set('yays.tokens', JSON.stringify(u.tokens));
   (globalThis as { YAYS_API_URL?: string }).YAYS_API_URL = API;
@@ -111,7 +111,7 @@ describe('Google and Facebook sign-in on mobile, against the real API', () => {
 });
 
 describe('Notifications on iPhone, against the real API', () => {
-  const pushes = async (u: U) => (await (await fetch(`${API}/v1/_test/pushes?userId=${u.id}`)).json()) as Array<{ endpoint: string; payload: { type: string; title: string; body: string } }>;
+  const pushes = async (u: U) => (await (await fetch(`${API}/v1/_test/pushes?userId=${u.id}`)).json()) as Array<{ endpoint: string; payload: { type: string; title: string; subtitle?: string; badge?: number; body: string } }>;
 
   it('asks, gives the server the token, gets a message while away, and a tap opens the chat', async () => {
     const ali = await user('Ali'), sara = await user('Sara');
@@ -120,6 +120,9 @@ describe('Notifications on iPhone, against the real API', () => {
     launch(ali);
     await screen.findByLabelText(/^Chat with Sara/);
     await waitFor(() => expect(ios.requestPermissions).toHaveBeenCalled());
+    // The icon's number is the unread count from the chat list, not zeroed on opening (QA TC-03).
+    const badge = ios.setApplicationIconBadgeNumber as jest.Mock;
+    await waitFor(() => expect(badge.mock.calls.at(-1)?.[0]).toBe(1));
     // Apple gives the phone its token; the app hands it to the server.
     const token = 'a1b2c3'.repeat(10) + 'beef';
     act(() => ios.__emit('register', token));
@@ -135,11 +138,15 @@ describe('Notifications on iPhone, against the real API', () => {
     await waitFor(async () => {
       expect((await pushes(ali)).some((p) => p.endpoint === `apns:${token}` && p.payload.body === 'Are you there?')).toBe(true);
     }, { timeout: 8000, interval: 300 });
+    // Two unread now: the line under the name and the icon both say so.
+    expect((await pushes(ali)).find((p) => p.payload.body === 'Are you there?')!.payload).toMatchObject({ title: 'Sara', subtitle: '2 new messages', badge: 2 });
     // Tapping the notification brings the app back and opens the chat.
     appState('active');
     act(() => ios.__emit('notification', { getData: () => ({ type: 'message', conversationId: conv, userInteraction: 1 }), finish: () => undefined }));
     expect(await screen.findByTestId('thread', {}, { timeout: 8000 })).toBeTruthy();
     expect((await screen.findAllByText('Are you there?')).length).toBeGreaterThan(0);
+    // Reading the chat takes the number off the icon.
+    await waitFor(() => expect(badge.mock.calls.at(-1)?.[0]).toBe(0), { timeout: 8000 });
     // "Read on another device" takes that chat's notifications off the phone.
     ios.__delivered.push({ identifier: 'n1', userInfo: { conversationId: conv } }, { identifier: 'n2', userInfo: { conversationId: 'other' } });
     act(() => ios.__emit('notification', { getData: () => ({ type: 'read', conversationId: conv }), finish: () => undefined }));

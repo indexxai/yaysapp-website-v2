@@ -101,14 +101,15 @@ export function clearChat(conversationId: string) {
   });
 }
 
-/** Coming back to the app clears the badge on the icon. */
-export function useClearBadgeOnOpen() {
+/**
+ * iPhone: the number on the app icon is the number of unread messages, the same count the server sends with each
+ * notification. While the app is open it follows the chat list, so reading a chat lowers it and a new message raises
+ * it (QA TC-03); it is no longer zeroed on opening, which made the next notification jump to the full count.
+ */
+export function useAppBadge(total: number | null) {
   useEffect(() => {
     const P = ios();
-    if (!P) return;
-    P.setApplicationIconBadgeNumber(0);
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') P.setApplicationIconBadgeNumber(0); });
-    return () => sub.remove();
-  }, []);
+    if (P && total !== null) P.setApplicationIconBadgeNumber(total);
+  }, [total]);
 }
 export const notificationsAllowed = () => allowed(false).catch(() => false);

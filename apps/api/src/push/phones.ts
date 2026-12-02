@@ -10,7 +10,7 @@ import type { Logger } from '../common/logger';
 // Both take the same payloads as Web Push (push.service.ts) and say 'gone' when the phone dropped its token.
 // ---------------------------------------------------------------------------------------------------------------
 export type PhonePayload =
-  | { type: 'message'; conversationId: string; messageId: string; title: string; body: string; tag: string; url: string; badge?: number }
+  | { type: 'message'; conversationId: string; messageId: string; title: string; body: string; tag: string; url: string; badge?: number; subtitle?: string }
   | { type: 'read'; conversationId: string; tag: string; badge?: number }
   | { type: 'call'; callId: string; title: string; body: string; tag: string; url: string; media?: 'voice' | 'video'; caller?: string }
   | { type: 'call_end'; callId: string; tag: string };
@@ -130,7 +130,7 @@ export class ApnsSender {
     // The app icon's red number: chats with unread messages, sent with every message and read push.
     const badge = (p.type === 'message' || p.type === 'read') && typeof p.badge === 'number' ? { badge: p.badge } : {};
     const aps = shows
-      ? { alert: { title: p.title, body: p.body }, sound: 'default', 'thread-id': 'conversationId' in p ? p.conversationId : p.callId, ...(p.type === 'call' ? { 'interruption-level': 'time-sensitive' } : {}), ...badge }
+      ? { alert: { title: p.title, ...(p.type === 'message' && p.subtitle ? { subtitle: p.subtitle } : {}), body: p.body }, sound: 'default', 'thread-id': 'conversationId' in p ? p.conversationId : p.callId, ...(p.type === 'call' ? { 'interruption-level': 'time-sensitive' } : {}), ...badge }
       : { 'content-available': 1, ...badge };
     return {
       headers: {

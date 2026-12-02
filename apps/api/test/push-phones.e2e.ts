@@ -13,7 +13,7 @@ const say = (t: TestApp, u: TUser, c: string, text: string) => t.http.post(`/v1/
 
 describe('Phone notifications: registering the app', () => {
   let t: TestApp; let ali: TUser; let sara: TUser;
-  type Rec = { endpoint: string; payload: { type: string; title?: string; body?: string; conversationId?: string } };
+  type Rec = { endpoint: string; payload: { type: string; title?: string; subtitle?: string; body?: string; badge?: number; conversationId?: string } };
   const pushes = async (u: TUser) => (await t.http.get('/v1/_test/pushes').query({ userId: u.id }).expect(200)).body as Rec[];
   beforeAll(async () => { t = await startApp(); ali = await makeUser(t, 'Ali'); sara = await makeUser(t, 'Sara'); });
   afterAll(async () => { await t.close(); });
@@ -40,30 +40,38 @@ describe('Phone notifications: registering the app', () => {
     expect(await t.db.collection('yc_push_subscriptions').countDocuments({ userId: doc!.userId })).toBe(1);
   });
 
-  it('QA TC-01 / TC-03: the notification reaching the phone marks the message delivered; more unread messages show a count', async () => {
+  it('QA TC-01 / TC-03: the notification reaching the phone marks the message delivered; every message updates the count', async () => {
     const rafay = await makeUser(t, 'Rafay'), noor = await makeUser(t, 'Noor');
-    // Noor's phone is in her pocket: no app running, just a registered iPhone.
+    // Noor's phones are in her pocket: no app running, just a registered iPhone and Android phone.
     await t.http.post('/v1/push/devices').set(noor.auth).send({ platform: 'ios', token: 'c'.repeat(64), sandbox: true }).expect(204);
+    await t.http.post('/v1/push/devices').set(noor.auth).send({ platform: 'android', token: 'noor-android-' + 'd'.repeat(30) }).expect(204);
+    // She already has an unread message in another chat: the iPhone icon counts all of them.
+    const other = (await t.http.post('/v1/conversations/direct').set(sara.auth).send({ userId: noor.id }).expect(200)).body;
+    await say(t, sara, other.id, 'Call me later');
     const c = (await t.http.post('/v1/conversations/direct').set(rafay.auth).send({ userId: noor.id }).expect(200)).body;
     const m1 = (await say(t, rafay, c.id, 'Are you coming?')).body.message;
     const receiptOf = async () => (await t.http.get('/v1/conversations').set(rafay.auth).expect(200)).body.items.find((x: { id: string }) => x.id === c.id).receipts[noor.id];
     let r: { deliveredSeq: number; readSeq: number } | undefined;
     for (let i = 0; i < 40; i++) { r = await receiptOf(); if ((r?.deliveredSeq ?? 0) >= m1.seq) break; await sleep(50); }
     expect(r).toEqual({ deliveredSeq: m1.seq, readSeq: 0 }); // two grey ticks, not blue
-    let got = await pushes(noor);
-    expect(got[0]!.payload).toMatchObject({ title: 'Rafay', body: 'Are you coming?' }); // newest first
     await say(t, rafay, c.id, 'I am outside');
     const m3 = (await say(t, rafay, c.id, 'Hello??')).body.message;
-    for (let i = 0; i < 40 && got.length < 3; i++) { got = await pushes(noor); await sleep(50); }
-    expect(got.map((p) => p.payload.title).reverse()).toEqual(['Rafay', 'Rafay · 2 new messages', 'Rafay · 3 new messages']);
-    expect(got[0]!.payload.body).toBe('Hello??');
+    const inChat = async (kind: 'apns' | 'fcm') => (await pushes(noor)).filter((p) => p.endpoint.startsWith(kind) && p.payload.conversationId === c.id && p.payload.type === 'message').reverse();
+    for (let i = 0; i < 40 && (await inChat('apns')).length < 3; i++) await sleep(50);
+    // iPhone: the name stays the title; the count is the line under it, from the first message; the icon goes up.
+    const ios = await inChat('apns');
+    expect(ios.map((p) => [p.payload.title, p.payload.subtitle, p.payload.badge])).toEqual([['Rafay', '1 new message', 2], ['Rafay', '2 new messages', 3], ['Rafay', '3 new messages', 4]]);
+    expect(ios[2]!.payload.body).toBe('Hello??');
+    // Android: the count is in the title once there are two.
+    expect((await inChat('fcm')).map((p) => p.payload.title)).toEqual(['Rafay', 'Rafay · 2 new messages', 'Rafay · 3 new messages']);
     for (let i = 0; i < 40; i++) { r = await receiptOf(); if ((r?.deliveredSeq ?? 0) >= m3.seq) break; await sleep(50); }
     expect(r!.deliveredSeq).toBe(m3.seq);
-    // Noor reads, then gets one more: back to a single message.
+    // Noor reads, then gets one more: back to one, and the icon counts it plus the other chat's.
     await t.http.post(`/v1/conversations/${c.id}/read`).set(noor.auth).send({ seq: m3.seq }).expect(200);
     await say(t, rafay, c.id, 'Thanks');
-    for (let i = 0; i < 40 && got.filter((p) => p.payload.type === 'message').length < 4; i++) { got = await pushes(noor); await sleep(50); }
-    expect(got.filter((p) => p.payload.type === 'message')[0]!.payload.title).toBe('Rafay');
+    for (let i = 0; i < 40 && (await inChat('apns')).length < 4; i++) await sleep(50);
+    expect((await inChat('apns'))[3]!.payload).toMatchObject({ title: 'Rafay', subtitle: '1 new message', badge: 2 });
+    expect((await inChat('fcm'))[3]!.payload.title).toBe('Rafay');
   });
 });
 
@@ -136,8 +144,8 @@ describe('Phone notifications: delivery to Firebase and Apple', () => {
     const a = apnsSent[0]!;
     expect(a.path).toBe(`/3/device/${APNS_TOKEN}`);
     expect(a.headers).toMatchObject({ 'apns-topic': 'com.indexx.yaysapp', 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-collapse-id': `c:${c.id}` });
-    // The app icon's badge: one chat with unread messages (QA #20).
-    expect(a.body).toMatchObject({ aps: { alert: { title: 'Sara', body: 'Running 10 minutes late' }, sound: 'default', 'thread-id': c.id, badge: 1 }, type: 'message', conversationId: c.id });
+    // The app icon's badge: one unread message (QA #20); the count on its own line (QA TC-03).
+    expect(a.body).toMatchObject({ aps: { alert: { title: 'Sara', subtitle: '1 new message', body: 'Running 10 minutes late' }, sound: 'default', 'thread-id': c.id, badge: 1 }, type: 'message', conversationId: c.id });
     // Apple's token: ES256 from the team, with the key's id.
     const jwt = String(a.headers.authorization).replace(/^bearer /, '');
     expect(decodeProtectedHeader(jwt)).toMatchObject({ alg: 'ES256', kid: 'KEY1234567' });

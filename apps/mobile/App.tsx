@@ -25,7 +25,7 @@ import { SearchScreen } from './src/chat/ListParts';
 import { TabBar, type TabName } from './src/ui/TabBar';
 import { CallLayer, CallsProvider } from './src/calls/Calls';
 import { CallsScreen } from './src/calls/CallsTab';
-import { useClearBadgeOnOpen, usePushNotifications, type PushData } from './src/lib/push';
+import { useAppBadge, usePushNotifications, type PushData } from './src/lib/push';
 import { useNativeRinging } from './src/calls/ringing';
 import { CircleFormScreen, CirclesTab, DiscoverScreen, type CircleNav } from './src/circles/CirclesScreens';
 import { CircleScreen } from './src/circles/CircleScreen';
@@ -57,8 +57,13 @@ const openChatFromCall = (id: string, tries = 0) => {
 const openFromPush = (d: PushData) => { if (d.type === 'message' && d.conversationId) openChatFromCall(d.conversationId); };
 function Notifications() {
   usePushNotifications(openFromPush);
-  useClearBadgeOnOpen();
   useNativeRinging();
+  return <AppBadge />;
+}
+/** The iPhone icon's number: unread messages across the chat list, once the list has loaded. */
+function AppBadge() {
+  const s = useChatState();
+  useAppBadge(s.listLoaded ? Object.values(s.conversations).reduce((n, c) => n + (c.unread > 0 ? c.unread : 0), 0) : null);
   return null;
 }
 const Tab = createBottomTabNavigator<Record<TabName, undefined>>();
