@@ -28,7 +28,7 @@ import type { ChatPrefDoc, ConversationDoc } from '../chat/chat.service';
 export interface PushSubDoc { _id: string; userId: ObjectId; sid: string; endpoint: string; keys?: { p256dh: string; auth: string }; kind?: 'web' | 'fcm' | 'apns' | 'voip'; sandbox?: boolean; createdAt: Date; lastOkAt?: Date; userAgent?: string }
 
 export type PushPayload =
-  | { type: 'message'; conversationId: string; messageId: string; title: string; body: string; tag: string; url: string; badge?: number }
+  | { type: 'message'; conversationId: string; messageId: string; title: string; body: string; tag: string; url: string; badge?: number; subtitle?: string }
   | { type: 'read'; conversationId: string; tag: string; badge?: number }
   | { type: 'call'; callId: string; title: string; body: string; tag: string; url: string; media?: 'voice' | 'video'; caller?: string }
   | { type: 'call_end'; callId: string; tag: string };
@@ -80,7 +80,7 @@ export class PushService {
   readonly prefs: Collection<ChatPrefDoc>;
   private readonly users: Collection<UserDoc>;
   private readonly convs: Collection<{ _id: ObjectId; seq: number; members: ObjectId[]; lastAt: Date }>;
-  private readonly msgs: Collection<{ convId: ObjectId; seq: number; senderId: ObjectId; type: string; deletedAt?: Date; hiddenFor?: ObjectId[] }>;
+  private readonly msgs: Collection<{ convId: ObjectId; seq: number; senderId: ObjectId; type: string; deletedAt?: Date; hiddenFor?: ObjectId[]; system?: { outcome?: string } }>;
   private readonly receipts: Collection<{ _id: string; convId: ObjectId; userId: ObjectId; readSeq: number; fromSeq?: number }>;
   private readonly sender: Sender;
   readonly publicKey: string;
@@ -191,13 +191,15 @@ export class PushService {
         body: n && !n.preview && m.type !== 'system' ? (c.kind === 'group' ? `${sender.split(' ')[0]} sent a message` : 'New message')
           : c.kind === 'group' && m.type !== 'system' ? `${sender.split(' ')[0]}: ${preview}` : preview,
       };
-      // Several unread messages in one chat: the chat's notification says how many (QA TC-03). Each new one
-      // replaces the last on the phone (same tag / collapse id), so the count stays current.
-      const unread = await this.unreadIn(c._id, new ObjectId(uid), m.seq);
+      // The chat's notification says how many messages are unread in it (QA TC-03). Each new one replaces the last
+      // (same tag / collapse id), so the count stays current. Android and browsers: in the title once there are two
+      // or more. iPhone: on its own line under the name ("3 new messages"), from the first message on.
+      const unread = m.type === 'system' ? 0 : await this.unreadIn(c._id, new ObjectId(uid), m.seq);
+      const iphone: Extract<PushPayload, { type: 'message' }> = { ...payload, ...(unread > 0 ? { subtitle: `${unread} new message${unread === 1 ? '' : 's'}` } : {}) };
       if (unread > 1) payload.title = `${payload.title} · ${unread} new messages`;
-      // iPhones show the number of chats with unread messages on the app icon.
-      const badge = list.some((s) => s.kind === 'apns') ? await this.unreadChats(new ObjectId(uid)) : undefined;
-      const results = await Promise.all(list.map((s) => this.deliver(s, s.kind === 'apns' ? { ...payload, badge } : payload)));
+      // iPhones also show the number of unread messages on the app icon, which goes up with every message.
+      if (list.some((s) => s.kind === 'apns')) iphone.badge = await this.unreadTotal(new ObjectId(uid));
+      const results = await Promise.all(list.map((s) => this.deliver(s, s.kind === 'apns' ? iphone : payload)));
       // The notification reached their phone or browser, so the sender's tick turns to delivered even though the
       // app isn't running there to say so (QA TC-01).
       if (results.includes('ok') && m.type !== 'system') this.onDelivered?.(new ObjectId(uid), m.conversationId, m.seq);
@@ -215,20 +217,27 @@ export class PushService {
     return this.msgs.countDocuments({ convId, seq: { $gt: from, $lte: seq }, senderId: { $ne: userId }, type: { $ne: 'system' }, deletedAt: { $exists: false }, hiddenFor: { $ne: userId } }, { limit: 100 });
   }
 
-  /** How many of my chats have messages I haven't read (for the iPhone app icon's badge). */
-  async unreadChats(userId: ObjectId) {
+  /**
+   * How many messages I haven't read, in all my chats (the iPhone app icon's number). Counted like the chat list's
+   * unread numbers, so the icon matches the app: other people's messages after my read point, answered calls left
+   * out, at most 100 a chat.
+   */
+  async unreadTotal(userId: ObjectId) {
     const convs = await this.convs.find({ members: userId }, { projection: { seq: 1 } }).sort({ lastAt: -1 }).limit(500).toArray();
     if (!convs.length) return 0;
     const reads = new Map((await this.receipts.find({ userId, convId: { $in: convs.map((c) => c._id) } }, { projection: { convId: 1, readSeq: 1, fromSeq: 1 } }).toArray())
       .map((r) => [r.convId.toHexString(), Math.max(r.readSeq ?? 0, r.fromSeq ?? 0)]));
-    return convs.filter((c) => (c.seq ?? 0) > (reads.get(c._id.toHexString()) ?? 0)).length;
+    const behind = convs.filter((c) => (c.seq ?? 0) > (reads.get(c._id.toHexString()) ?? 0)).slice(0, 100);
+    const counts = await Promise.all(behind.map((c) => this.msgs.countDocuments(
+      { convId: c._id, seq: { $gt: reads.get(c._id.toHexString()) ?? 0, $lte: c.seq ?? 0 }, senderId: { $ne: userId }, hiddenFor: { $ne: userId }, 'system.outcome': { $ne: 'completed' } }, { limit: 100 })));
+    return counts.reduce((a, b) => a + b, 0);
   }
 
   /** After I read a chat on one device, clear its notification on the others. */
   read(userId: ObjectId, conversationId: string) {
     void (async () => {
       const subs = await this.subs.find({ userId }).toArray();
-      const badge = subs.some((s) => s.kind === 'apns') ? await this.unreadChats(userId) : undefined;
+      const badge = subs.some((s) => s.kind === 'apns') ? await this.unreadTotal(userId) : undefined;
       await Promise.all(subs.map((s) => this.deliver(s, { type: 'read', conversationId, tag: `c:${conversationId}`, ...(s.kind === 'apns' ? { badge } : {}) })));
     })().catch((e) => this.log.warn({ err: e }, 'push read failed'));
   }
