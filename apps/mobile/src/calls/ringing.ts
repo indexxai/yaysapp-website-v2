@@ -11,7 +11,7 @@ import { useCalls } from './Calls';
 //
 // iPhone: the server sends a VoIP push; AppDelegate.swift shows it on the phone's call screen (CallKit) at once, as
 // Apple requires. Answer and End on that screen come here, and the app answers or declines the call.
-// Android: the server sends a data-only push; the app shows a full-screen call notification that keeps ringing,
+// Android: the server sends a data-only push; the app shows a high-priority call notification that keeps ringing,
 // with Answer and Decline (Notifee). Firebase hands the push to the app even when it's closed (index.js).
 // ---------------------------------------------------------------------------------------------------------------
 export interface CallPush { type?: string; callId?: string; uuid?: string; media?: string; caller?: string; title?: string; body?: string }
@@ -22,7 +22,7 @@ const notifId = (callId: string) => `call:${callId}`;
 
 const notifee = () => (Platform.OS === 'android' ? (require('@notifee/react-native') as typeof import('@notifee/react-native')) : null);
 
-/** The full-screen incoming call: rings (looping) until answered, declined, or 45 seconds pass. */
+/** The incoming call notification: rings (looping) until answered, declined, or 45 seconds pass. */
 export async function showIncoming(d: CallPush) {
   const n = notifee();
   if (!n || !d.callId) return;
@@ -38,8 +38,8 @@ export async function showIncoming(d: CallPush) {
     android: {
       channelId: 'calls', category: n.AndroidCategory.CALL, importance: n.AndroidImportance.HIGH, visibility: n.AndroidVisibility.PUBLIC,
       ongoing: true, autoCancel: false, loopSound: true, timeoutAfter: 45_000, smallIcon: 'ic_launcher', lightUpScreen: true,
-      // Locked or busy elsewhere: the call screen takes over; otherwise a heads-up with the two buttons.
-      fullScreenAction: { id: 'default', launchActivity: 'default' },
+      // A heads-up (on the lock screen too) with the two buttons. No full-screen takeover: Google Play doesn't allow
+      // YaysApp the full-screen intent permission (calling isn't its core purpose), see AndroidManifest.xml.
       pressAction: { id: 'default', launchActivity: 'default' },
       actions: [
         { title: 'Decline', pressAction: { id: 'decline' } },

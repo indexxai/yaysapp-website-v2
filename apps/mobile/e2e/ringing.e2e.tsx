@@ -83,14 +83,14 @@ describe('iPhone: calls ring on the phone’s call screen (CallKit)', () => {
   });
 });
 
-describe('Android: calls ring as a full-screen call notification', () => {
+describe('Android: calls ring as a high-priority call notification', () => {
   beforeEach(() => {
     jest.replaceProperty(Platform, 'OS', 'android');
     jest.spyOn(PermissionsAndroid, 'requestMultiple').mockResolvedValue({ [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO]: 'granted', [PermissionsAndroid.PERMISSIONS.CAMERA]: 'granted' } as never);
     registerBackgroundCallHandlers();
   });
 
-  it('the ring push shows a ringing full-screen notification; Decline on it declines the call', async () => {
+  it('the ring push shows a ringing call notification (not full-screen: Play policy); Decline on it declines the call', async () => {
     const ali = await user('Ali'), sara = await user('Sara');
     const conv = await direct(ali, sara);
     await call('/v1/push/devices', { platform: 'android', token: 'fcm-sara-' + 'a'.repeat(30) }, sara.tokens.accessToken);
@@ -105,7 +105,8 @@ describe('Android: calls ring as a full-screen call notification', () => {
     await handleCallPush(push!);
     const n = N.__shown.at(-1)!;
     expect(n).toMatchObject({ id: `call:${c.id}`, title: 'Ali', body: 'Incoming video call', data: { callId: c.id, media: 'video' } });
-    expect(n.android).toMatchObject({ channelId: 'calls', category: 'call', ongoing: true, loopSound: true, fullScreenAction: { id: 'default', launchActivity: 'default' } });
+    expect(n.android).toMatchObject({ channelId: 'calls', category: 'call', ongoing: true, loopSound: true, visibility: 1 });
+    expect(n.android.fullScreenAction).toBeUndefined();
     expect((n.android.actions as Array<{ title: string }>).map((a) => a.title)).toEqual(['Decline', 'Answer video']);
     // Decline, with YaysApp closed (the background handler).
     await N.__bg!({ type: 2, detail: { pressAction: { id: 'decline' }, notification: { data: n.data } } });

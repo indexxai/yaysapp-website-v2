@@ -16,8 +16,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Notifications (Android 13 and later ask first). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- An incoming call takes the screen while the phone is locked (a calling app may use this; Play asks you to say so). -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- No full-screen incoming calls: Google Play turned down 2.0.1 because calling isn't YaysApp's core purpose
+         (Full-Screen Intent policy, Dec 2026). An incoming call rings as a high-priority notification with Answer and
+         Decline instead. Removed even if a library asks for it. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <!-- Photos and videos come from Android's photo picker (react-native-image-crop-picker), which needs no storage
