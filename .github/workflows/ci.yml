@@ -43,7 +43,8 @@ jobs:
         working-directory: apps/web
       - name: Web end-to-end (browser + API + database)
         run: pnpm --filter @yays/web test:e2e
-      # These two don't depend on the stages before them: run them anyway, so one failure doesn't hide others.
+      # Run these two even when tests before them fail, so one failure doesn't hide others. (Mobile uses the API that
+      # the web stage builds before its tests.)
       - name: Landing end-to-end
         if: ${{ !cancelled() }}
         run: pnpm --filter @yays/landing test:e2e
