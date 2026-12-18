@@ -39,5 +39,18 @@ target 'YaysApp' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Xcode 26.6's compiler rejects the compile-time format checks in fmt 11.0.2 (which React Native 0.78 pins):
+    # "call to consteval function ... is not a constant expression". Turn them off; formatting works the same at run
+    # time. Remove this once React Native brings an fmt that builds without it.
+    fmt_base = File.join(installer.sandbox.root, 'fmt/include/fmt/base.h')
+    source = File.exist?(fmt_base) ? File.read(fmt_base) : ''
+    patched = source.gsub(/(define FMT_USE_CONSTEVAL) 1\b/, '\1 0')
+    if patched != source
+      File.chmod(0644, fmt_base) # CocoaPods makes pod sources read-only
+      File.write(fmt_base, patched)
+    elsif !source.match?(/define FMT_USE_CONSTEVAL 0\b/)
+      Pod::UI.warn 'fmt has changed: check whether the FMT_USE_CONSTEVAL patch in the Podfile is still needed.'
+    end
   end
 end
