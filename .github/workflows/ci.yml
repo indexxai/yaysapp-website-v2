@@ -12,11 +12,27 @@ jobs:
         with: { version: 10.0.0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
-      - name: MongoDB 7 and Redis
+      - name: MongoDB 7
         run: |
           curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | sudo gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor
           echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu jammy/mongodb-org/7.0 multiverse" | sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
-          sudo apt-get update && sudo apt-get install -y mongodb-org-server redis-server
+          sudo apt-get update && sudo apt-get install -y mongodb-org-server
+      # Ubuntu 22.04's own Redis is 6.0, which doesn't have GETDEL (the API uses it for QR linking and Facebook sign-in).
+      - name: Redis 7
+        run: |
+          curl -fsSL -o /tmp/redis.tar.gz https://download.redis.io/releases/redis-7.2.17.tar.gz
+          echo "07c679c013fd82513299733bddf91999bbbc830351ec9ea985a533b09a595d76  /tmp/redis.tar.gz" | sha256sum -c
+          mkdir /tmp/redis && tar -xzf /tmp/redis.tar.gz -C /tmp/redis --strip-components=1
+          make -C /tmp/redis -j"$(nproc)" redis-server > /tmp/redis-build.log 2>&1 || { tail -50 /tmp/redis-build.log; exit 1; }
+          sudo install /tmp/redis/src/redis-server /usr/local/bin/redis-server
+          redis-server --version
+      # The web and mobile call tests need a LiveKit server (the same version as backend-docker-mac.command).
+      - name: LiveKit 1.12
+        run: |
+          curl -fsSL -o /tmp/livekit.tar.gz https://github.com/livekit/livekit/releases/download/v1.12.0/livekit_1.12.0_linux_amd64.tar.gz
+          echo "9b89eb169c6c5795393bad6b52a9d0c73640a5993b37162558b4e249e5fe3aee  /tmp/livekit.tar.gz" | sha256sum -c
+          sudo tar -xzf /tmp/livekit.tar.gz -C /usr/local/bin livekit-server
+          livekit-server --version
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @yays/tokens build && pnpm --filter @yays/shared build
       - run: pnpm -r --if-present typecheck
