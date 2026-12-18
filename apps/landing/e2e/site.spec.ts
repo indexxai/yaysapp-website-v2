@@ -2,12 +2,9 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { expect, test } from '@playwright/test';
 
-const OLD = '/mnt/user-data/uploads/yayAppData/yaysapp-website';
-const oldText = (file: string) => {
-  const html = readFileSync(path.join(OLD, file), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
-  const main = /<main[^>]*>([\s\S]*?)<\/main>/.exec(html)![1]!;
-  return main.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/\s+/g, ' ').trim();
-};
+/** The approved wording of the legal pages (content/*.html), without its tags. */
+const approvedText = (file: string) => readFileSync(path.join(__dirname, '../content', file), 'utf8')
+  .replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;|&#\d+;/g, ' ');
 /** Letters and digits only, lower case: the wording must match exactly; styling and spacing may not. */
 const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -33,11 +30,11 @@ test('light and dark: the button switches, and the choice is kept', async ({ pag
 });
 
 for (const [route, file, title] of [['/privacy', 'privacy.html', 'Privacy Policy'], ['/terms', 'terms.html', 'Terms of Use'], ['/support', 'support.html', 'Support'], ['/delete-account', 'delete-account.html', 'Delete Your Account']] as const) {
-  test(`${route}: same words as the old site, and the old .html address still works`, async ({ page, request }) => {
+  test(`${route}: shows the approved wording, and the old .html address still works`, async ({ page, request }) => {
     await page.goto(route);
     await expect(page).toHaveTitle(`${title} — YaysApp`);
     const now = words((await page.locator('main').textContent()) ?? '');
-    expect(now).toBe(words(oldText(file)));
+    expect(now).toBe(words(approvedText(file)));
     expect((await request.get(`/${file}`)).status()).toBe(200);
   });
 }
@@ -75,39 +72,12 @@ test('support form sends the same request as before and reports success or failu
   await expect(page.locator('#support-status')).toHaveText('We could not send the form. Please email support@bitcoinyay.com instead.');
 });
 
-test('delete account: checks the form, confirms, signs in, then deletes', async ({ page }) => {
-  const calls: string[] = [];
-  await page.route('https://api.v1.indexx.ai/api/v1/inex/user/login', async (r) => { calls.push('login ' + JSON.stringify(r.request().postDataJSON())); await r.fulfill({ status: 200, json: { data: { access_token: 'tok' } } }); });
-  await page.route('https://api.v1.indexx.ai/api/v1/inex/user/deleteaccount', async (r) => { calls.push('delete ' + r.request().headers().authorization); await r.fulfill({ status: 200, json: { status: 200 } }); });
+test('delete account: says how to delete in the app, on the web and without access, and asks for no password', async ({ page }) => {
   await page.goto('/delete-account');
-  await page.locator('#delete-submit').click();
-  await expect(page.locator('#delete-status')).toHaveText('Enter your account details, type DELETE exactly, and confirm the acknowledgement.');
-  await page.locator('#delete-email').fill('Bye@Example.com');
-  await page.locator('#delete-password').fill('pw-123');
-  await page.locator('#delete-confirmation').fill('delete');
-  await page.locator('#delete-ack').check();
-  await page.locator('#delete-submit').click();
-  await expect(page.locator('#delete-status')).toContainText('type DELETE exactly');
-  await page.locator('#delete-confirmation').fill('DELETE');
-  page.once('dialog', (d) => d.dismiss());
-  await page.locator('#delete-submit').click();
-  expect(calls).toEqual([]); // cancelled at the confirmation
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#delete-submit').click();
-  await expect(page.locator('#delete-status')).toHaveText('Your YaysApp account has been deleted. You may now close this page.');
-  expect(calls).toEqual(['login {"email":"bye@example.com","password":"pw-123"}', 'delete Bearer tok']);
-  await expect(page.locator('#delete-submit')).toBeDisabled();
-});
-
-test('delete account: a wrong password shows the server message and allows another try', async ({ page }) => {
-  await page.route('https://api.v1.indexx.ai/api/v1/inex/user/login', (r) => r.fulfill({ status: 401, json: { data: { message: 'Invalid email or password' } } }));
-  await page.goto('/delete-account');
-  await page.locator('#delete-email').fill('x@example.com');
-  await page.locator('#delete-password').fill('nope');
-  await page.locator('#delete-confirmation').fill('DELETE');
-  await page.locator('#delete-ack').check();
-  page.once('dialog', (d) => d.accept());
-  await page.locator('#delete-submit').click();
-  await expect(page.locator('#delete-status')).toHaveText('Invalid email or password');
-  await expect(page.locator('#delete-submit')).toBeEnabled();
+  const main = page.locator('main');
+  await expect(main).toContainText('open Me › Profile and account › Delete account');
+  await expect(main).toContainText('open Settings › Profile and account › Delete account');
+  await expect(main.getByRole('link', { name: 'web.yaysapp.com' })).toHaveAttribute('href', /^https:\/\/web\.yaysapp\.com/);
+  await expect(main.getByRole('link', { name: 'privacy@bitcoinyay.com' })).toHaveAttribute('href', /^mailto:privacy@bitcoinyay\.com/);
+  await expect(main.locator('input')).toHaveCount(0);
 });
