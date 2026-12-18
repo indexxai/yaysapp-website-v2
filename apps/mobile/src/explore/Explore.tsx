@@ -125,7 +125,7 @@ export function ExploreScreen({ me, nav }: { me: MeProfile; nav: ExploreNav }) {
 /* ------------------------------------------------------------------ help and support (p05) */
 
 const FAQ: Array<[string, string]> = [
-  ['I’m not getting notifications', 'Check that notifications are on for YaysApp in your phone’s Settings. Muted chats don’t notify. On Android, also check the app isn’t restricted in battery settings.'],
+  ['I’m not getting notifications', `Check that notifications are on for YaysApp in your phone’s Settings. Muted chats don’t notify.${Platform.OS === 'android' ? ' Also check the app isn’t restricted in battery settings.' : ''}`],
   ['Why does a message show one tick?', 'One tick means it reached YaysApp but not the other person’s phone yet, usually because they are offline. Two ticks: delivered. Two orange ticks: read. If they turned read receipts off, you’ll only see delivered.'],
   ['My check-in didn’t add BTCY tokens', 'Check-ins reset at midnight in your time zone, and each day counts once on any device. Look in Earn › History. If it’s missing, ask below and a person will check.'],
   ['How do I use YaysApp on a computer?', 'Sign in on yaysapp.com with your phone number or email. Your chats are kept on YaysApp, so they appear on every device. See and log out devices in Me › Linked devices.'],
