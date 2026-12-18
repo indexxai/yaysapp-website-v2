@@ -5,7 +5,7 @@ export const config = {
   /** Read when the API client is created, so tests can point the app at another server. */
   // Production: the same addresses as the public site (apps/landing/README.md).
   get apiUrl() { return (globalThis as { YAYS_API_URL?: string }).YAYS_API_URL ?? (__DEV__ ? devUrl : 'https://api.yaysapp.com'); },
-  appVersion: '2.0.0',
+  appVersion: '2.0.1',
   /**
    * Google sign-in (Google Cloud console › Credentials › OAuth client IDs). web: the "Web application" client, the
    * one the API checks (GOOGLE_CLIENT_IDS); Android also needs an "Android" client for com.indexx.yaysapp with the
