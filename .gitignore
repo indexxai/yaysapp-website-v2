@@ -42,3 +42,6 @@ ios-run.log*
 testflight.log*
 apps/mobile/ios/.team-id
 tester-apk.log*
+
+# Local reporting script
+scripts/report-user-activity.mjs
