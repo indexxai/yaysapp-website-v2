@@ -1,6 +1,6 @@
 'use client';
 import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ConnectionQuality, ConnectionState, Room, RoomEvent, Track, type Participant, type RemoteTrack } from 'livekit-client';
+import { ConnectionQuality, ConnectionState, Room, RoomEvent, Track, type Participant, type RemoteTrack, type TrackPublication } from 'livekit-client';
 import { ApiError, callDuration, type CallJoin, type CallView } from '@yays/shared';
 import { api } from '@/lib/api';
 import { useChatState, useEngine } from '@/lib/chat';
@@ -23,6 +23,8 @@ export class CallSession {
   error: string | null = null;
   /** Bumped on every change, for useSyncExternalStore. */
   version = 0;
+  /** Cameras, microphones and screen shares being turned on or off right now. */
+  private readonly switching = new Set<Track.Source>();
   private listeners = new Set<() => void>();
   constructor(join: CallJoin, private readonly wantVideo: boolean) {
     this.callId = join.call.id;
@@ -35,6 +37,8 @@ export class CallSession {
       this.state = s === ConnectionState.Connected ? 'connected' : s === ConnectionState.Reconnecting || s === ConnectionState.SignalReconnecting ? 'reconnecting' : s === ConnectionState.Disconnected ? 'disconnected' : 'connecting';
       this.changed();
     });
+    // Also covers changes made outside our buttons, like the browser's own "Stop sharing" bar.
+    for (const ev of [RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished, RoomEvent.TrackMuted, RoomEvent.TrackUnmuted] as const) this.room.on(ev, (pub: TrackPublication, p: Participant) => { if (p.isLocal) { this.readState(pub.source); this.changed(); } });
     this.room.on(RoomEvent.MediaDevicesError, (e: Error) => { this.error = deviceError(e); this.changed(); });
     void this.connect(join);
   }
@@ -50,22 +54,35 @@ export class CallSession {
       this.state = 'disconnected'; this.changed();
       return;
     }
-    try { await this.room.localParticipant.setMicrophoneEnabled(true); } catch (e) { this.mic = false; this.error = deviceError(e); }
-    if (this.wantVideo) { try { await this.room.localParticipant.setCameraEnabled(true); this.cam = true; } catch (e) { this.error = deviceError(e); } }
-    this.changed();
+    await this.turn(Track.Source.Microphone, () => this.room.localParticipant.setMicrophoneEnabled(true), deviceError);
+    if (this.wantVideo) await this.turn(Track.Source.Camera, () => this.room.localParticipant.setCameraEnabled(true), deviceError);
   }
-  async toggleMic() {
-    try { await this.room.localParticipant.setMicrophoneEnabled(!this.mic); this.mic = !this.mic; this.error = null; } catch (e) { this.error = deviceError(e); }
-    this.changed();
+  /** What the buttons show is read from the call itself, never worked out from the clicks. */
+  private readState(source: Track.Source) {
+    const me = this.room.localParticipant;
+    if (source === Track.Source.Microphone) this.mic = me.isMicrophoneEnabled;
+    else if (source === Track.Source.Camera) this.cam = me.isCameraEnabled;
+    else if (source === Track.Source.ScreenShare) this.screen = me.isScreenShareEnabled;
   }
-  async toggleCam() {
-    try { await this.room.localParticipant.setCameraEnabled(!this.cam); this.cam = !this.cam; this.error = null; } catch (e) { this.error = deviceError(e); }
-    this.changed();
+  /** Turns one device on or off. Devices take a moment to start: clicks until then are ignored. */
+  private async turn(source: Track.Source, set: () => Promise<unknown>, problem: (e: unknown) => string | null) {
+    if (this.switching.has(source)) return false;
+    this.switching.add(source);
+    let ok = true;
+    try { await set(); } catch (e) { ok = false; this.error = problem(e) ?? this.error; }
+    this.switching.delete(source);
+    this.readState(source); this.changed();
+    return ok;
   }
-  async toggleScreen() {
-    try { await this.room.localParticipant.setScreenShareEnabled(!this.screen, { audio: false }); this.screen = !this.screen; this.error = null; }
-    catch (e) { if ((e as Error)?.name !== 'NotAllowedError') this.error = 'Could not share your screen.'; }
-    this.changed();
+  private async toggle(source: Track.Source, set: () => Promise<unknown>, problem: (e: unknown) => string | null) {
+    if (await this.turn(source, set, problem)) { this.error = null; this.changed(); }
+  }
+  toggleMic() { return this.toggle(Track.Source.Microphone, () => this.room.localParticipant.setMicrophoneEnabled(!this.mic), deviceError); }
+  toggleCam() { return this.toggle(Track.Source.Camera, () => this.room.localParticipant.setCameraEnabled(!this.cam), deviceError); }
+  toggleScreen() {
+    return this.toggle(Track.Source.ScreenShare, () => this.room.localParticipant.setScreenShareEnabled(!this.screen, { audio: false }),
+      // Closing the browser's "choose what to share" window isn't a problem to report.
+      (e) => ((e as Error)?.name === 'NotAllowedError' ? null : 'Could not share your screen.'));
   }
   setMinimized(v: boolean) { this.minimized = v; this.changed(); }
   /** Hangs up: tells the server first so the other side stops waiting, then closes the media. */

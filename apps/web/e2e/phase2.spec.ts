@@ -43,6 +43,8 @@ test('the website: sections, Ask Jack, and leaving an email for the team', async
 test('an invite link opens sign-up in another browser, and the invite counts', async ({ browser }) => {
   const sara = await apiUser('Sara Ahmed');
   const a = await pageAs(browser, sara, VP);
+  // Browsers on a Mac open the share window instead of copying the link; test the copy everywhere.
+  await a.page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); });
   await a.page.goto('/chats');
   await a.page.getByRole('button', { name: 'Invite', exact: true }).click();
   await expect(a.page.getByRole('button', { name: 'Link copied' })).toBeVisible();
