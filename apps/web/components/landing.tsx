@@ -5,6 +5,7 @@ import { ApiError, CHECKIN_POINTS } from '@yays/shared';
 import { api } from '@/lib/api';
 import { Icon, type IconName } from '@/lib/icons';
 import { PRODUCTS } from '@/lib/phase2';
+import { APP_STORE_URL, PLAY_URL } from '@/lib/stores';
 import { setPrefs, usePrefs } from '@/lib/prefs';
 import { Field, LineArt, OvalButton } from './ui';
 
@@ -46,8 +47,8 @@ const Wordmark = () => <><img src="/brand/wordmark.png" alt="YaysApp" className=
 function Stores() {
   return (
     <div className="lp-stores">
-      <span className="ys-store ys-store--soon" aria-label="App Store, coming soon"><Icon name="apple" size={22} /><span className="ys-store__txt"><small>Coming soon to</small><strong>App Store</strong></span></span>
-      <span className="ys-store ys-store--soon" aria-label="Google Play, coming soon"><Icon name="download" size={22} /><span className="ys-store__txt"><small>Coming soon to</small><strong>Google Play</strong></span></span>
+      <a className="ys-store" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download YaysApp on the App Store"><Icon name="apple" size={22} /><span className="ys-store__txt"><small>Download on the</small><strong>App Store</strong></span></a>
+      <a className="ys-store" href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Get YaysApp on Google Play"><Icon name="download" size={22} /><span className="ys-store__txt"><small>Get it on</small><strong>Google Play</strong></span></a>
     </div>
   );
 }

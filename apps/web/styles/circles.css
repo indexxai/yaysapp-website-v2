@@ -74,6 +74,7 @@
 .cfeatured strong { font: 800 20px var(--font-display); }
 .cfeatured .ys-ovalbtn__label { color: #fff; }
 .cfeatured-ev { display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 26px; background: var(--ground); box-shadow: var(--shadow-card); color: inherit; text-decoration: none; }
+@media (max-width: 560px) { .cfeatured-ev { gap: 12px; padding: 14px; } .cfeatured { padding: 16px; } .cfeatured-ev strong, .cfeatured strong { font-size: 18px; } }
 .cfeatured-ev strong { font: 800 20px var(--font-display); }
 .cfeatured-ev .caps { color: var(--ember-ink); }
 
@@ -237,7 +238,7 @@
 
 /* Background drawings on circle screens: behind the content, fixed to the pane's bottom corner. */
 .chats__pane, .cpage-wrap { isolation: isolate; }
-.cpage-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
+.cpage-wrap { position: relative; flex: 1; height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--surface); }
 .cpage-wrap > .cpage, .chats__pane > .chome { background: transparent; }
 .cbg-art { position: absolute; z-index: -1 !important; }
 
