@@ -398,9 +398,12 @@ export function Conversation({ id, onBack, onInfo, infoOpen, jumpSeq, jumpKey = 
           </span>
         </button>
         <CallButtons conversationId={id} canCall={c.canSend && !(c.kind === 'group' && c.group?.announcements)} live={c.call} />
+        <span className="convo__tools">
         <OvalButton icon="sparkles" label="Catch up" size="sm" variant={summary ? 'soft' : 'ghost'} onClick={() => setSummary((v) => !v)} />
         <OvalButton icon="search" label="Search" size="sm" variant={searching ? 'soft' : 'ghost'} onClick={() => setSearching((v) => !v)} />
         {onInfo && <OvalButton icon="info" label="Info" size="sm" variant={infoOpen ? 'primary' : 'ghost'} onClick={onInfo} />}
+        </span>
+        <HeadMenu onCatchUp={() => setSummary((v) => !v)} onSearch={() => setSearching((v) => !v)} onInfo={onInfo} />
       </header>
       {searching && <InChatSearch convId={id} onJump={(seq) => jump.current(seq)} onClose={() => setSearching(false)} />}
       <PinnedBar c={c} />
@@ -419,6 +422,32 @@ export function Conversation({ id, onBack, onInfo, infoOpen, jumpSeq, jumpKey = 
     {infoOf && <MessageInfoPanel convId={id} m={infoOf} onClose={() => setInfoOf(null)} />}
     {reportOf && <BlockReportDialog mode="report" c={c} message={reportOf} onClose={() => setReportOf(null)} onDone={(t) => { setReportOf(null); setActionError(null); setNotice(t); }} />}
     </ActionsCtx.Provider>
+  );
+}
+
+/** Narrow phones: Catch up, Search and Info go in one menu, so the person's or group's name keeps its space. */
+function HeadMenu({ onCatchUp, onSearch, onInfo }: { onCatchUp: () => void; onSearch: () => void; onInfo?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const out = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('keydown', esc); document.addEventListener('mousedown', out);
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('mousedown', out); };
+  }, [open]);
+  const pick = (f: () => void) => () => { setOpen(false); f(); };
+  return (
+    <span className="convo__more" ref={ref}>
+      <OvalButton icon="more-vertical" label="More" size="sm" variant={open ? 'soft' : 'ghost'} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      {open && (
+        <span className="menu menu--row" role="menu" aria-label="More for this chat">
+          <button type="button" role="menuitem" onClick={pick(onCatchUp)}><Icon name="sparkles" size={18} /> Catch up</button>
+          <button type="button" role="menuitem" onClick={pick(onSearch)}><Icon name="search" size={18} /> Search</button>
+          {onInfo && <button type="button" role="menuitem" onClick={pick(onInfo)}><Icon name="info" size={18} /> Info</button>}
+        </span>
+      )}
+    </span>
   );
 }
 
