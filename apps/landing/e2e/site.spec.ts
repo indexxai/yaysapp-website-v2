@@ -12,8 +12,8 @@ test('home: the same page as the web app, with Open web app going to the web app
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The chat app that rewards you for showing up.');
   await expect(page.getByRole('link', { name: 'Open web app' }).first()).toHaveAttribute('href', /\/sign-in$/);
-  await expect(page.getByLabel('App Store, coming soon').first()).toBeVisible();
-  await expect(page.getByLabel('Google Play, coming soon').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download YaysApp on the App Store' }).first()).toHaveAttribute('href', /apps\.apple\.com\/app\/yaysapp\/id6795224627$/);
+  await expect(page.getByRole('link', { name: 'Get YaysApp on Google Play' }).first()).toHaveAttribute('href', /id=com\.indexx\.yaysapp$/);
   for (const id of ['features', 'earn', 'communities', 'download', 'faq']) await expect(page.locator(`#${id}`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open the chat assistant' })).toBeVisible();
   for (const img of await page.locator('img:visible').all()) expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);

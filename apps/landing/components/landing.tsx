@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from '@/lib/icons';
-import { SIGN_IN_URL } from '@/lib/links';
+import { APP_STORE_URL, PLAY_URL, SIGN_IN_URL } from '@/lib/links';
 import { CHECKIN_POINTS, PRODUCTS, SiteError, siteAsk, siteLead } from '@/lib/site';
 import { setTheme, useTheme } from '@/lib/theme';
 import { Field, LineArt, OvalButton } from './ui';
@@ -48,8 +48,8 @@ const Wordmark = () => <><img src="/brand/wordmark.png" alt="YaysApp" className=
 function Stores() {
   return (
     <div className="lp-stores">
-      <span className="ys-store ys-store--soon" aria-label="App Store, coming soon"><Icon name="apple" size={22} /><span className="ys-store__txt"><small>Coming soon to</small><strong>App Store</strong></span></span>
-      <span className="ys-store ys-store--soon" aria-label="Google Play, coming soon"><Icon name="download" size={22} /><span className="ys-store__txt"><small>Coming soon to</small><strong>Google Play</strong></span></span>
+      <a className="ys-store" href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label="Download YaysApp on the App Store"><Icon name="apple" size={22} /><span className="ys-store__txt"><small>Download on the</small><strong>App Store</strong></span></a>
+      <a className="ys-store" href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label="Get YaysApp on Google Play"><Icon name="download" size={22} /><span className="ys-store__txt"><small>Get it on</small><strong>Google Play</strong></span></a>
     </div>
   );
 }

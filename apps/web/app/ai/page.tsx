@@ -125,21 +125,24 @@ function Ai() {
   // The side panel can be closed; a new document version (or new sources) opens it again, and so do the chips in the replies.
   const panelKey = !chat ? null : doc ? `doc:${chat.id}:${doc.version}` : lastSources?.length ? `src:${chat.id}:${chat.messages.length}` : null;
   const side = panelKey && closedPanel !== panelKey ? (doc ? 'doc' : 'sources') : null;
-  const closePanel = () => setClosedPanel(panelKey);
-  const openPanel = () => setClosedPanel(null);
+  // Phones have no room beside the chat: the list and the side panel cover it, and only when asked for.
+  const [listOpen, setListOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const closePanel = () => { setClosedPanel(panelKey); setPanelOpen(false); };
+  const openPanel = () => { setClosedPanel(null); setPanelOpen(true); };
 
   return (
     <AppShell me={me} bare>
-      <div className={`p2-ai${side ? ' p2-ai--side' : ''}`}>
+      <div className={`p2-ai${side ? ' p2-ai--side' : ''}${listOpen ? ' p2-ai--listopen' : ''}${side && panelOpen ? ' p2-ai--panelopen' : ''}`}>
         <aside className="p2-ai__list" aria-label="Conversations">
-          <div className="chats__head"><h1>Jack’s AI</h1><OvalButton icon="plus" label="New chat" size="sm" onClick={() => { router.replace('/ai'); setMode('chat'); input.current?.focus(); }} /></div>
+          <div className="chats__head"><h1>Jack’s AI</h1><span className="p2-ai__mobile"><OvalButton icon="close" label="Close" size="sm" variant="ghost" aria-label="Close conversations" onClick={() => setListOpen(false)} /></span><OvalButton icon="plus" label="New chat" size="sm" onClick={() => { setListOpen(false); router.replace('/ai'); setMode('chat'); input.current?.focus(); }} /></div>
           <div className="ys-field ys-field--pill" style={{ margin: '0 16px 10px' }}><div className="ys-field__box"><Icon name="search" size={18} /><input className="ys-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search conversations" aria-label="Search conversations" /></div></div>
           <nav className="p2-ai__convs">
             {groups.map(([g, l]) => (
               <div key={g}>
                 <div className="p2-ai__group">{g}</div>
                 {l.map((c) => (
-                  <a key={c.id} href={`/ai?c=${c.id}`} onClick={(e) => { e.preventDefault(); router.replace(`/ai?c=${c.id}`); }} className="p2-ai__conv" aria-current={c.id === chat?.id ? 'page' : undefined}>
+                  <a key={c.id} href={`/ai?c=${c.id}`} onClick={(e) => { e.preventDefault(); setListOpen(false); setPanelOpen(false); router.replace(`/ai?c=${c.id}`); }} className="p2-ai__conv" aria-current={c.id === chat?.id ? 'page' : undefined}>
                     <Icon name={c.saved ? 'star' : c.mode === 'document' ? 'document' : c.mode === 'search' ? 'globe' : c.mode === 'image' ? 'image' : 'chat'} size={16} /><span>{c.title}</span>
                   </a>
                 ))}
@@ -152,7 +155,8 @@ function Ai() {
         <main className="p2-ai__main">
           <LineArt name="reader" height={340} opacity={0.12} className="p2-art p2-art--br" />
           <header className="p2-ai__head">
-            <img src="/brand/jack.png" alt="" style={{ width: 28 }} />
+            <span className="p2-ai__mobile"><OvalButton icon="chats" label="History" size="sm" variant="ghost" aria-label="Conversations" onClick={() => setListOpen(true)} /></span>
+            <img src="/brand/jack.png" alt="" className="p2-ai__headjack" />
             {chat && renaming !== null ? (
               <form className="p2-ai__rename" onSubmit={(e) => { e.preventDefault(); void rename(); }}>
                 <input className="ys-input" value={renaming} maxLength={80} autoFocus aria-label="Conversation name"
