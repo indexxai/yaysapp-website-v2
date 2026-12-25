@@ -98,6 +98,7 @@ export async function ensureIndexes(db: Db, c: Config, log: Logger) {
     { key: { userId: 1, _id: -1 }, name: 'user_recent' },
     { key: { userId: 1, day: 1, capped: 1 }, name: 'user_day' },
     { key: { userId: 1, week: 1 }, name: 'user_week' },
+    { key: { 'pay.next': 1 }, name: 'pay_next', partialFilterExpression: { 'pay.next': { $exists: true } } },
   ]);
   await db.collection(C.referrals).createIndexes([{ key: { inviterId: 1, at: -1 }, name: 'inviter' }]);
   await db.collection(C.aiChats).createIndexes([{ key: { userId: 1, updatedAt: -1 }, name: 'user_recent' }]);

@@ -1,3 +1,4 @@
+import { IndexxRewardsClient, PayoutsService } from './rewards/payouts.service';
 import { DynamicModule, Module, type Provider } from '@nestjs/common';
 import type Redis from 'ioredis';
 import type { Db, MongoClient } from 'mongodb';
@@ -86,6 +87,10 @@ export class AppModule {
     const indexxClient = c.INDEXX_DRIVER === 'off' ? null : new IndexxClient(c.INDEXX_API_URL, log, c.INDEXX_DRIVER === 'dev' ? standInIndexx(db) : fetch);
     const indexx = new IndexxService(indexxClient, db, c.INDEXX_TOKEN_SECRET ?? c.JWT_SECRET, log);
     rewards.indexx = indexx;
+    if (c.INDEXX_REWARDS_KEY && c.INDEXX_REWARDS_SECRET) {
+      rewards.payouts = new PayoutsService(new IndexxRewardsClient({ url: c.INDEXX_REWARDS_URL ?? `${c.INDEXX_API_URL.replace(/\/$/, '')}/yays/rewards`, key: c.INDEXX_REWARDS_KEY, secret: c.INDEXX_REWARDS_SECRET }), rewards, log);
+      rewards.payouts.start();
+    }
     const facebook = new FacebookService(createFacebook(c, log), users.col, redis, c);
     const aiProvider = createAiProvider(c, log);
     const ai = new AiService(aiProvider, db, redis, chat, rewards, storage, createImageProvider(c, log), { imagesPerDay: c.AI_IMAGES_PER_DAY, imageOptions: c.AI_IMAGE_OPTIONS, fullJackUrl: c.JACK_AI_URL });

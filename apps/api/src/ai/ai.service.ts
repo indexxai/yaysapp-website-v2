@@ -115,7 +115,7 @@ export class AiService {
 
   async buyMessages(me: ObjectId): Promise<AiQuota> {
     const d = await this.rewards.dayStart(me);
-    const paid = await this.rewards.award(me, d.tz, { key: `ai-extra:${d.day}:${Date.now()}`, kind: 'ai_extra', title: 'More Jack’s AI messages', sub: `${AI_EXTRA.messages} extra messages today`, amount: -AI_EXTRA.cost });
+    const paid = await this.rewards.spend(me, d.tz, { kind: 'ai_extra', title: 'More Jack’s AI messages', sub: `${AI_EXTRA.messages} extra messages today`, cost: AI_EXTRA.cost });
     if (!paid) throw AppError.validation('That didn’t go through. Try again.');
     const key = `ai:x:${me.toHexString()}:${d.day}`;
     await this.redis.incrby(key, AI_EXTRA.messages);

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, ErrorCode, type WalletView, type Withdrawal, type WithdrawalsPage, type WithdrawQuote } from '@yays/shared';
+import { ApiError, ErrorCode, payoutText, type PointsSummary, type WalletView, type Withdrawal, type WithdrawalsPage, type WithdrawQuote } from '@yays/shared';
 import { AppShell } from '@/components/app-shell';
 import { BackButton } from '@/components/back';
 import { IndexxSignIn } from '@/components/indexx-signin';
@@ -20,6 +20,7 @@ export default function WalletPage() {
   const { me } = useMe();
   const wallet = useLoad(() => api().wallet());
   const ix = useLoad(() => api().indexx());
+  const points = useLoad(() => api().points());
   const [history, setHistory] = useState<WithdrawalsPage | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const linked = !!wallet.data?.linked;
@@ -29,7 +30,9 @@ export default function WalletPage() {
   };
   useEffect(() => { if (linked) void loadHistory(); }, [linked]); // eslint-disable-line react-hooks/exhaustive-deps
   const w = wallet.data;
-  const refresh = async () => { await wallet.reload(); await loadHistory(); };
+  const refresh = async () => { await wallet.reload(); await loadHistory(); void points.reload(); };
+  // Rewards go to the BTCY wallet by themselves: one balance, the same as in Earn, and nothing to withdraw.
+  const paid = points.data?.payout;
   return (
     <AppShell me={me}>
       <LineArt name="wallet" height={360} opacity={0.17} className="p2-art p2-art--br" />
@@ -41,12 +44,12 @@ export default function WalletPage() {
         </div>
         {wallet.error && <Banner>{wallet.error}</Banner>}
         {w && !w.linked && ix.data && (
-          <IndexxSignIn email={ix.data.email ?? me?.email ?? null} ended={!!ix.data.email} sub="Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in, and you can withdraw BTCY tokens to the BTCY app." onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
+          <IndexxSignIn email={ix.data.email ?? me?.email ?? null} ended={!!ix.data.email} sub={`Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.${paid ? '' : ' You can also withdraw BTCY tokens to the BTCY app.'}`} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
         )}
         <div className="p2-grid p2-grid--wallet">
           <div className="p2-col" style={{ gap: 16, minWidth: 0 }}>
             <div className="p2-assets">
-              <Asset name="BTCY tokens" amount={w?.inex ? num(w.inex.balance) : '—'} sub={w?.inex?.source ?? 'Your BTCY token balance'} icon testId="card-inex" />
+              <Asset name="BTCY tokens" amount={paid ? num(points.data!.balance) : w?.inex ? num(w.inex.balance) : '—'} sub={paid ? payoutText(paid).where : w?.inex?.source ?? 'Your BTCY token balance'} icon testId="card-inex" />
               <Asset name="BTCY Nuggets" amount={w?.nuggets ? num(w.nuggets.balance, 2) : '—'} sub={w?.nuggets?.source ?? 'From BTCY mining'} logo="/brand/products/btcy.png" />
               <Asset name="USDXX" amount={w?.usdxx ? money(w.usdxx.usd ?? w.usdxx.balance) : '—'} sub={w?.usdxx?.source ?? 'Indexx Pay'} logo="/brand/products/usdxx.png" />
               <Asset name="Indexx Exchange" amount={w?.exchange ? money(w.exchange.totalUsd) : '—'} sub={w?.linked && !w.exchange ? 'Couldn’t read it right now' : 'Read-only'} logo="/brand/products/exchange.png" testId="card-exchange" />
@@ -76,10 +79,23 @@ export default function WalletPage() {
               </section>
             )}
           </div>
-          {w && <Withdraw w={w} onDone={(r) => { wallet.setData((cur) => (cur?.inex ? { ...cur, inex: { ...cur.inex, balance: r.balance } } : cur)); void refresh(); }} onSignedOut={() => { void ix.reload(); void wallet.reload(); }} />}
+          {w && points.data && paid && <PaidIn p={paid} />}
+          {w && points.data && !paid && <Withdraw w={w} onDone={(r) => { wallet.setData((cur) => (cur?.inex ? { ...cur, inex: { ...cur.inex, balance: r.balance } } : cur)); void refresh(); }} onSignedOut={() => { void ix.reload(); void wallet.reload(); }} />}
         </div>
       </div>
     </AppShell>
+  );
+}
+
+function PaidIn({ p }: { p: NonNullable<PointsSummary['payout']> }) {
+  const { where, note } = payoutText(p);
+  return (
+    <aside className="p2-card p2-card--pad" aria-labelledby="paid-h" data-testid="paid-in">
+      <h2 id="paid-h">Your BTCY wallet</h2>
+      <p style={{ margin: 0 }}>What you earn in YaysApp is added to your BTCY wallet automatically. In the BTCY app it shows under BTCY Token.</p>
+      <p className="muted p2-small" style={{ margin: 0 }}>{where}</p>
+      {note && <Banner>{note}</Banner>}
+    </aside>
   );
 }
 

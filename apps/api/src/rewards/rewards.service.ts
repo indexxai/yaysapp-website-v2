@@ -1,7 +1,7 @@
 import { randomInt } from 'crypto';
 import { ObjectId, type ClientSession, type Collection, type Db, type MongoClient } from 'mongodb';
 import {
-  CHECKIN_POINTS, DAILY_POINTS_CAP, REFERRAL_POINTS,
+  ErrorCode, CHECKIN_POINTS, DAILY_POINTS_CAP, REFERRAL_POINTS,
   type BonusCampaign, type BonusId, type CheckinStatus, type EarnTask, type EarnToday, type PointsEntry, type PointsHistoryPage, type PointsStatus, type PointsSummary, type PopupNow, type ReferralSummary,
 } from '@yays/shared';
 import { AppError } from '../common/app-error';
@@ -9,12 +9,16 @@ import { isDup } from '../chat/chat.service';
 import { C } from '../infra/mongo';
 import { displayNameOf, type UserDoc } from '../users/users.repo';
 import type { IndexxService } from '../indexx/indexx.service';
+import { IndexxRewardsError, type PayoutsService } from './payouts.service';
 import { cleanTz, dayKey, endOfWeek, nextMidnight, shiftDay, startOf, weekKey } from './days';
 
-interface Balance { _id: ObjectId; balance: number; pending: number }
+/** balance: tokens kept in YaysApp. waiting: on their way to the BTCY wallet. wallet: that wallet, as last heard from Indexx. */
+interface Balance { _id: ObjectId; balance: number; pending: number; waiting?: number; wallet?: number }
 export interface LedgerDoc {
   _id: ObjectId; userId: ObjectId; key: string; kind: PointsEntry['kind']; title: string; sub: string; amount: number; status: PointsStatus;
   at: Date; day: string; week: string; capped?: boolean;
+  /** Only for rewards paid into the BTCY wallet. `next` is there until it's paid. */
+  pay?: { state: string; tries: number; next?: Date; paidAt?: Date };
 }
 interface ActivityDoc { _id: string; userId: ObjectId; day: string; messages?: number; posts?: number; aiQuestions?: number; aiSummaries?: number }
 interface CheckinDoc { _id: string; userId: ObjectId; day: string; dayOfWeek: number; streak: number; points: number; at: Date }
@@ -48,8 +52,12 @@ export class RewardsService {
   readonly checkins: Collection<CheckinDoc>;
   readonly referrals: Collection<ReferralDoc>;
   readonly popups: Collection<PopupDoc>;
+  /** A purchase that isn't settled yet, one per person. */
+  private readonly spends: Collection<{ _id: ObjectId; key: string; kept: number; at: Date }>;
   readonly users: Collection<UserDoc>;
   indexx?: IndexxService;
+  /** Set when rewards are paid into BTCY wallets. Rewards earned before that stay where they are. */
+  payouts?: PayoutsService;
 
   constructor(private readonly client: MongoClient, private readonly db: Db) {
     this.ledger = db.collection(C.pointsLedger);
@@ -59,6 +67,7 @@ export class RewardsService {
     this.checkins = db.collection(C.checkins);
     this.referrals = db.collection(C.referrals);
     this.popups = db.collection(C.popups);
+    this.spends = db.collection('yc_points_spends');
     this.users = db.collection(C.users);
   }
 
@@ -84,8 +93,9 @@ export class RewardsService {
    */
   async award(me: ObjectId, tz: string, v: { key: string; kind: LedgerDoc['kind']; title: string; sub: string; amount: number; status?: PointsStatus; capped?: boolean }): Promise<LedgerDoc | null> {
     const now = new Date(), day = dayKey(now, tz);
+    const send = !!this.payouts && v.amount > 0 && v.status !== 'pending';
     try {
-      return await this.tx(async (s) => {
+      const doc = await this.tx(async (s) => {
         let amount = v.amount;
         if (v.capped) {
           const used = await this.capUsed(me, day, s);
@@ -99,11 +109,13 @@ export class RewardsService {
             throw AppError.validation(`You have ${(b?.balance ?? 0).toLocaleString('en-US')} BTCY. That isn’t enough.`);
           }
         }
-        const doc: LedgerDoc = { _id: new ObjectId(), userId: me, key: v.key, kind: v.kind, title: v.title, sub: v.sub, amount, status: v.status ?? 'done', at: now, day, week: weekKey(now, tz), ...(v.capped ? { capped: true } : {}) };
+        const doc: LedgerDoc = { _id: new ObjectId(), userId: me, key: v.key, kind: v.kind, title: v.title, sub: v.sub, amount, status: v.status ?? 'done', at: now, day, week: weekKey(now, tz), ...(v.capped ? { capped: true } : {}), ...(send ? { pay: { state: 'waiting', tries: 0, next: now } } : {}) };
         await this.ledger.insertOne(doc, { session: s });
-        if (amount > 0) await this.balances.updateOne({ _id: me }, { $inc: doc.status === 'pending' ? { pending: amount, balance: 0 } : { balance: amount, pending: 0 } }, { upsert: true, session: s });
+        if (amount > 0) await this.balances.updateOne({ _id: me }, { $inc: { balance: 0, pending: 0, [doc.status === 'pending' ? 'pending' : send ? 'waiting' : 'balance']: amount } }, { upsert: true, session: s });
         return doc;
       });
+      if (doc && send) this.payouts!.kick();
+      return doc;
     } catch (e) {
       if (isDup(e)) return null;
       throw e;
@@ -113,9 +125,56 @@ export class RewardsService {
   /** A pending award becomes real (a friend verified). */
   private async settle(userId: ObjectId, key: string) {
     await this.tx(async (s) => {
-      const e = await this.ledger.findOneAndUpdate({ userId, key, status: 'pending' }, { $set: { status: 'done', at: new Date() } }, { session: s });
-      if (e) await this.balances.updateOne({ _id: userId }, { $inc: { pending: -e.amount, balance: e.amount } }, { session: s });
+      const e = await this.ledger.findOneAndUpdate({ userId, key, status: 'pending' }, { $set: { status: 'done', at: new Date(), ...(this.payouts ? { pay: { state: 'waiting', tries: 0, next: new Date() } } : {}) } }, { session: s });
+      if (e) await this.balances.updateOne({ _id: userId }, { $inc: { pending: -e.amount, [this.payouts ? 'waiting' : 'balance']: e.amount } }, { session: s });
     });
+    this.payouts?.kick();
+  }
+
+  /** Indexx has paid this reward into the BTCY wallet. */
+  async paid(e: LedgerDoc, wallet?: number) {
+    await this.tx(async (s) => {
+      const r = await this.ledger.updateOne({ _id: e._id, 'pay.next': { $exists: true } }, { $set: { 'pay.state': 'paid', 'pay.paidAt': new Date() }, $unset: { 'pay.next': '' } }, { session: s });
+      if (!r.modifiedCount) return;
+      await this.balances.updateOne({ _id: e.userId }, { $inc: { waiting: -e.amount, ...(wallet === undefined ? { wallet: e.amount } : {}) }, ...(wallet !== undefined ? { $set: { wallet } } : {}) }, { session: s });
+    });
+  }
+
+  /**
+   * Spends tokens once per key: the ones kept in YaysApp first, the rest from the BTCY wallet. The key and split are
+   * remembered until it's settled, so trying again after a lost answer can't take the tokens twice.
+   */
+  async spend(me: ObjectId, tz: string, v: { kind: LedgerDoc['kind']; title: string; sub: string; cost: number }): Promise<boolean> {
+    if (!this.payouts) return !!(await this.award(me, tz, { key: `spend:${new ObjectId().toHexString()}`, kind: v.kind, title: v.title, sub: v.sub, amount: -v.cost }));
+    const kept = Math.max(0, Math.min(v.cost, await this.balance(me)));
+    await this.spends.updateOne({ _id: me }, { $setOnInsert: { key: new ObjectId().toHexString(), kept, at: new Date() } }, { upsert: true }).catch((e) => { if (!isDup(e)) throw e; });
+    const open = await this.spends.findOne({ _id: me });
+    if (!open) return false; // a second tap that the first one already settled
+    const settled = () => this.spends.deleteOne({ _id: me, key: open.key });
+    const short = async () => { const b = await this.balances.findOne({ _id: me }); return AppError.validation(b?.waiting ? 'Some of your BTCY is still on its way to your wallet. Try again in a minute.' : `You have ${this.totalOf(b).toLocaleString('en-US')} BTCY. That isn’t enough.`); };
+    let wallet: number | undefined;
+    if (open.kept < v.cost) {
+      const accountEmail = await this.payouts.emailOf(me);
+      if (!accountEmail) { await settled(); throw await short(); }
+      try {
+        const r = await this.payouts.client.post('/spend', { id: `yays-spend:${open.key}`, accountEmail, amount: v.cost - open.kept, title: v.title, kind: v.kind });
+        if (r.result !== 'spent') { await settled(); throw r.result === 'frozen' ? AppError.forbidden('Your Indexx account is on hold. Contact support.') : await short(); }
+        wallet = r.balance;
+      } catch (e) {
+        if (e instanceof IndexxRewardsError) throw new AppError(503, ErrorCode.PROVIDER_UNAVAILABLE, 'Indexx didn’t answer. Try again in a minute.');
+        throw e;
+      }
+    }
+    const now = new Date();
+    try {
+      await this.tx(async (s) => {
+        await this.ledger.insertOne({ _id: new ObjectId(), userId: me, key: `spend:${open.key}`, kind: v.kind, title: v.title, sub: v.sub, amount: -v.cost, status: 'done', at: now, day: dayKey(now, tz), week: weekKey(now, tz) }, { session: s });
+        const r = await this.balances.updateOne({ _id: me, balance: { $gte: open.kept } }, { $inc: { balance: -open.kept }, ...(wallet !== undefined ? { $set: { wallet } } : {}) }, { session: s });
+        if (open.kept && !r.modifiedCount) throw AppError.validation('That didn’t go through. Try again.');
+      });
+    } catch (e) { if (isDup(e)) { await settled(); return false; } throw e; }
+    await settled();
+    return true;
   }
 
   private async capUsed(me: ObjectId, day: string, session?: ClientSession) {
@@ -123,6 +182,10 @@ export class RewardsService {
     return r[0]?.n ?? 0;
   }
 
+  private totalOf(b: Balance | null | undefined) { return (b?.balance ?? 0) + (this.payouts ? (b?.waiting ?? 0) + (b?.wallet ?? 0) : 0); }
+  /** Everything they have, with the BTCY wallet as last heard from Indexx. */
+  private async total(me: ObjectId) { return this.totalOf(await this.balances.findOne({ _id: me })); }
+  /** Tokens kept in YaysApp. */
   async balance(me: ObjectId) { return (await this.balances.findOne({ _id: me }))?.balance ?? 0; }
 
   async summary(me: ObjectId, tzSent: string | null): Promise<PointsSummary> {
@@ -136,7 +199,13 @@ export class RewardsService {
       this.capUsed(me, day),
     ]);
     const today = sums.find((x) => x._id === 'today')?.n ?? 0, rest = sums.find((x) => x._id === 'week')?.n ?? 0;
-    return { balance: b?.balance ?? 0, pending: b?.pending ?? 0, earnedToday: today, earnedThisWeek: today + rest, capUsed, cap: DAILY_POINTS_CAP };
+    const out = { balance: b?.balance ?? 0, pending: b?.pending ?? 0, earnedToday: today, earnedThisWeek: today + rest, capUsed, cap: DAILY_POINTS_CAP };
+    if (!this.payouts) return out;
+    const w = await this.payouts.wallet(me, b?.wallet ?? null);
+    const now2 = await this.balances.findOne({ _id: me }); // a reward may have been paid while we asked
+    const waiting = now2?.waiting ?? 0, earlier = now2?.balance ?? 0;
+    const wallet = w.wallet === null ? null : now2?.wallet ?? w.wallet;
+    return { ...out, balance: (wallet ?? 0) + waiting + earlier, payout: { state: w.state, wallet, waiting, earlier } };
   }
 
   async history(me: ObjectId, filter: 'all' | 'earned' | 'spent' | 'pending', before?: string): Promise<PointsHistoryPage> {
@@ -157,7 +226,7 @@ export class RewardsService {
     const [mine, last, balance] = await Promise.all([
       this.checkins.findOne({ _id: `${me.toHexString()}:${today}` }),
       this.checkins.findOne({ _id: `${me.toHexString()}:${shiftDay(today, -1)}` }),
-      this.balance(me),
+      this.total(me),
     ]);
     // Where today sits: after a claim, today's own slot; before, the slot after yesterday's (or day 1).
     const dayOfWeek = mine ? mine.dayOfWeek : last ? (last.dayOfWeek % 7) + 1 : 1;

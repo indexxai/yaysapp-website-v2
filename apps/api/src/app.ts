@@ -20,6 +20,7 @@ import { RateLimiter } from './infra/rate-limit';
 import { C } from './infra/mongo';
 import { Realtime } from './realtime/realtime';
 import { PUSH, PushService } from './push/push.service';
+import { REWARDS, type RewardsService } from './rewards/rewards.service';
 import { CALLS, type CallsService } from './calls/calls.service';
 
 export async function createApp(env: Record<string, string | undefined> = process.env) {
@@ -65,6 +66,7 @@ export async function createApp(env: Record<string, string | undefined> = proces
   /** Stops sockets and HTTP, then the database and Redis connections, so the process can exit. */
   const shutdown = async () => {
     calls.close();
+    await app.get<RewardsService>(REWARDS).payouts?.stop();
     push.apns?.close(); // Apple's push connection stays open between notifications
     await realtime.close().catch(() => undefined);
     await app.close().catch(() => undefined);

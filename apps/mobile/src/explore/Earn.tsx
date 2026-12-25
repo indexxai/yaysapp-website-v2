@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Share, View } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
-import { REFERRAL_POINTS, type MeProfile, type PointsEntry } from '@yays/shared';
+import { REFERRAL_POINTS, payoutText, type MeProfile, type PointsEntry } from '@yays/shared';
 import { api } from '../lib/api';
 import { config } from '../lib/config';
 import { font, useTheme } from '../lib/theme';
@@ -40,8 +40,10 @@ export function EarnScreen({ me, onBack, nav }: { me: MeProfile; onBack: () => v
           <Text style={{ fontFamily: font.display, fontWeight: '700', fontSize: 12, letterSpacing: 1.4, color: '#fff' }}>BTCY TOKENS</Text>
           <Text testID="points-balance" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 40, lineHeight: 48, color: '#fff' }}>{p ? fmtPoints(p.balance) : '—'}</Text>
           <Text style={{ fontSize: 13, color: '#fff' }}>{p ? `+${fmtPoints(p.earnedThisWeek)} this week${p.pending ? ` · ${fmtPoints(p.pending)} pending` : ''}` : ' '}</Text>
+          {p?.payout ? <Text testID="payout-where" style={{ fontSize: 13, lineHeight: 18, color: '#fff' }}>{payoutText(p.payout).where}</Text> : null}
+          {p?.payout && payoutText(p.payout).note ? <Text style={{ fontSize: 13, lineHeight: 18, color: '#fff' }}>{payoutText(p.payout).note}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 24, marginTop: 14 }}>
-            <OvalButton icon="upload" label="Withdraw" size="sm" variant="secondary" onPress={nav.wallet} />
+            <OvalButton icon={p?.payout ? 'wallet' : 'upload'} label={p?.payout ? 'Wallet' : 'Withdraw'} size="sm" variant="secondary" onPress={nav.wallet} />
             <OvalButton icon="person-add" label="Invite" size="sm" variant="secondary" onPress={nav.invite} />
           </View>
         </View>

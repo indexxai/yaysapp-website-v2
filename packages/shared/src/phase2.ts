@@ -18,6 +18,32 @@ export interface PointsSummary {
   /** Everyday activity counted toward today's cap. */
   capUsed: number;
   cap: number;
+  /** Where `balance` is, when rewards are paid into the person's BTCY wallet on Indexx. Absent: they stay in YaysApp. */
+  payout?: BtcyPayout;
+}
+/** `balance` = wallet + waiting + earlier. */
+export interface BtcyPayout {
+  /** no_account: no Indexx account for this person yet, so rewards wait. unavailable: Indexx didn't answer; `wallet` is the last known. */
+  state: 'ok' | 'no_account' | 'frozen' | 'unavailable';
+  wallet: number | null;
+  /** Earned, and on its way to the wallet. */
+  waiting: number;
+  /** Earned before rewards were paid into the wallet. Still in YaysApp. */
+  earlier: number;
+}
+
+/** The same words under the balance in Earn and Wallet, on every app: where the tokens are, and what is needed (if anything). */
+export function payoutText(p: BtcyPayout): { where: string; note: string | null } {
+  const n = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const where = [
+    ...(p.wallet !== null ? [`${n(p.wallet)} in your BTCY wallet`] : []),
+    ...(p.waiting ? [`${n(p.waiting)} on the way`] : []),
+    ...(p.earlier ? [`${n(p.earlier)} earned earlier, still in YaysApp`] : []),
+  ].join(' · ');
+  const note = p.state === 'no_account' ? 'Rewards go to your BTCY wallet once you have an Indexx account with the same email, or sign in to Indexx here.'
+    : p.state === 'frozen' ? 'Your Indexx account is on hold, so rewards are waiting. Contact support.'
+    : p.state === 'unavailable' ? 'Indexx isn’t answering right now. This is the last balance we have.' : null;
+  return { where: where || 'New rewards are added to your BTCY wallet', note };
 }
 
 export type CheckinDayState = 'done' | 'today' | 'claimed' | 'upcoming';

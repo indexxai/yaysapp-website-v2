@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { ApiError, ErrorCode, type MeProfile, type Withdrawal, type WithdrawalsPage, type WithdrawQuote } from '@yays/shared';
+import { ApiError, ErrorCode, payoutText, type MeProfile, type Withdrawal, type WithdrawalsPage, type WithdrawQuote } from '@yays/shared';
 import { api } from '../lib/api';
 import { font, useTheme } from '../lib/theme';
 import { Icon } from '../ui/Icon';
@@ -30,6 +30,9 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
   const [refreshing, setRefreshing] = useState(false);
   const w = wallet.data;
   const linked = !!w?.linked;
+  // Rewards go to the BTCY wallet by themselves: one balance, the same as in Earn, and nothing to withdraw.
+  const paid = earned.data?.payout;
+  const btcy = paid ? num(earned.data!.balance) : w?.inex ? num(w.inex.balance) : null;
   const loadHistory = async (skip = 0) => { try { const p = await (await api()).withdrawals(skip); setHistory((h) => (skip && h ? { items: [...h.items, ...p.items], hasMore: p.hasMore } : p)); } catch { /* shown as empty */ } };
   useEffect(() => { if (linked) void loadHistory(); }, [linked]);
   const refresh = async () => { await wallet.reload(); await loadHistory(); void earned.reload(); };
@@ -44,24 +47,25 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
         {done ? <ErrorBanner tone="success">{done}</ErrorBanner> : null}
         {!w && !wallet.error ? <ActivityIndicator color={t.ember} /> : null}
         {w && !linked && ix.data ? (
-          <IndexxSignIn email={ix.data.email ?? me.email ?? null} ended={!!ix.data.email} sub="Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in, and you can withdraw BTCY tokens to the BTCY app." onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
+          <IndexxSignIn email={ix.data.email ?? me.email ?? null} ended={!!ix.data.email} sub={`Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.${paid ? '' : ' You can also withdraw BTCY tokens to the BTCY app.'}`} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
         ) : null}
-        {w ? (
+        {w && (earned.data || earned.error) ? (
           <View style={{ borderRadius: 26, padding: 20, gap: 4, backgroundColor: '#211b16', overflow: 'hidden' }} testID="card-inex">
             <View style={{ position: 'absolute', width: 220, height: 200, borderRadius: 200, top: -110, right: -70, backgroundColor: '#ffffff', opacity: 0.06 }} />
-            <Text style={{ fontSize: 13, color: '#ffffffcc' }}>BTCY tokens · ready to withdraw</Text>
-            <Text style={{ fontFamily: font.display, fontWeight: '800', fontSize: 38, lineHeight: 46, color: '#fff' }}>{w.inex ? show(num(w.inex.balance)) : '—'}</Text>
-            <Text style={{ fontSize: 12, color: '#ffffffcc' }}>{linked ? 'Withdraw to your BTCY app wallet' : 'Sign in to Indexx to withdraw'}</Text>
-            {earned.data ? <Text style={{ fontSize: 12, color: '#ffffffcc' }} testID="earned-in-yaysapp">Earned in YaysApp: {show(num(earned.data.balance))} BTCY (see Earn)</Text> : null}
+            <Text style={{ fontSize: 13, color: '#ffffffcc' }}>{paid ? 'BTCY tokens' : 'BTCY tokens · ready to withdraw'}</Text>
+            <Text style={{ fontFamily: font.display, fontWeight: '800', fontSize: 38, lineHeight: 46, color: '#fff' }}>{btcy !== null ? show(btcy) : '—'}</Text>
+            <Text style={{ fontSize: 12, lineHeight: 17, color: '#ffffffcc' }}>{paid ? (hidden ? ' ' : payoutText(paid).where) : linked ? 'Withdraw to your BTCY app wallet' : 'Sign in to Indexx to withdraw'}</Text>
+            {paid ? <Text style={{ fontSize: 12, lineHeight: 17, color: '#ffffffcc' }}>{payoutText(paid).note ?? 'What you earn in YaysApp is added automatically. In the BTCY app it shows under BTCY Token.'}</Text> : null}
+            {earned.data && !paid ? <Text style={{ fontSize: 12, color: '#ffffffcc' }} testID="earned-in-yaysapp">Earned in YaysApp: {show(num(earned.data.balance))} BTCY (see Earn)</Text> : null}
             <View style={{ flexDirection: 'row', gap: 22, marginTop: 12 }}>
-              <OvalButton icon="upload" label="Withdraw" size="sm" disabled={!linked} onPress={() => { setDone(null); setWithdrawing(true); }} />
-              {linked ? <OvalButton icon="refresh" label="Refresh" size="sm" variant="secondary" onPress={() => void refresh()} /> : null}
+              {paid ? null : <OvalButton icon="upload" label="Withdraw" size="sm" disabled={!linked} onPress={() => { setDone(null); setWithdrawing(true); }} />}
+              {linked || paid ? <OvalButton icon="refresh" label="Refresh" size="sm" variant="secondary" onPress={() => void refresh()} /> : null}
             </View>
           </View>
         ) : null}
         {w ? (
           <Card title="Balances" pad={false}>
-            <Row left={<IconOval icon="star" tone="ember" />} name="BTCY tokens" sub={w.inex?.source ?? 'Your BTCY token balance'} amount={w.inex ? show(num(w.inex.balance)) : '—'} note="BTCY" />
+            <Row left={<IconOval icon="star" tone="ember" />} name="BTCY tokens" sub={paid ? 'The same balance as in Earn' : w.inex?.source ?? 'Your BTCY token balance'} amount={btcy !== null ? show(btcy) : '—'} note="BTCY" />
             <Row left={<Logo src={BRAND.btcy} size={40} />} name="BTCY Nuggets" sub={w.nuggets?.source ?? 'From BTCY mining'} amount={w.nuggets ? show(num(w.nuggets.balance, 2)) : '—'} note="nuggets" />
             <Row left={<Logo src={BRAND.usdxx} size={40} />} name="USDXX" sub={w.usdxx?.source ?? 'Indexx Pay'} amount={w.usdxx ? show(money(w.usdxx.usd ?? w.usdxx.balance)) : '—'} note="available" />
             <Row left={<Logo src={BRAND.exchange} size={40} />} name="Indexx Exchange" sub={linked && !w.exchange ? 'Couldn’t read it right now' : 'Read-only · open the app to trade'} amount={w.exchange ? show(money(w.exchange.totalUsd)) : '—'} note="est. value" testID="card-exchange" />

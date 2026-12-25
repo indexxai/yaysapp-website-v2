@@ -107,6 +107,14 @@ const schema = z.object({
   INDEXX_API_URL: z.string().url().default('https://test.api.v1.indexx.ai/api/v1'),
   /** Encrypts the Indexx login tokens kept for each person. Defaults to one made from JWT_SECRET. */
   INDEXX_TOKEN_SECRET: z.string().min(32).optional(),
+  /**
+   * Rewards paid as BTCY into the person's Indexx wallet: on when both are set (the same pair as YAYS_REWARDS_API_KEY and
+   * YAYS_REWARDS_SECRET on Indexx). Only rewards earned while it's on are sent.
+   */
+  INDEXX_REWARDS_KEY: z.string().min(32).optional(),
+  INDEXX_REWARDS_SECRET: z.string().min(32).optional(),
+  /** Defaults to INDEXX_API_URL + /yays/rewards. */
+  INDEXX_REWARDS_URL: z.string().url().optional(),
   /** Facebook link and sign-in. dev: a stand-in page served by this API. facebook: real Facebook Login. off: not offered. */
   FACEBOOK_DRIVER: z.enum(['dev', 'facebook', 'off']).default('dev'),
   FACEBOOK_APP_ID: z.string().optional(),
@@ -149,6 +157,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   if (c.NODE_ENV === 'production' && (c.APNS_HOST || c.FCM_API_URL !== 'https://fcm.googleapis.com')) problems.push('APNS_HOST and FCM_API_URL are for tests only');
   if (c.LIVEKIT_URL && !(c.LIVEKIT_API_KEY && c.LIVEKIT_API_SECRET)) problems.push('LIVEKIT_URL needs LIVEKIT_API_KEY and LIVEKIT_API_SECRET');
   if (c.NODE_ENV === 'production' && c.LIVEKIT_API_SECRET && c.LIVEKIT_API_SECRET.length < 32) problems.push('LIVEKIT_API_SECRET must be at least 32 characters in production');
+  if (!c.INDEXX_REWARDS_KEY !== !c.INDEXX_REWARDS_SECRET) problems.push('INDEXX_REWARDS_KEY and INDEXX_REWARDS_SECRET go together: set both or neither');
   if (c.FACEBOOK_DRIVER === 'facebook' && !(c.FACEBOOK_APP_ID && c.FACEBOOK_APP_SECRET)) problems.push('FACEBOOK_DRIVER=facebook needs FACEBOOK_APP_ID and FACEBOOK_APP_SECRET');
   if (c.AI_DRIVER === 'anthropic' && !c.ANTHROPIC_API_KEY) problems.push('AI_DRIVER=anthropic needs ANTHROPIC_API_KEY');
   if (c.AI_DRIVER === 'openrouter' && !c.OPENROUTER_API_KEY) problems.push('AI_DRIVER=openrouter needs OPENROUTER_API_KEY');

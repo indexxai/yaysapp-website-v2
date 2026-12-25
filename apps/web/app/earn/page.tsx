@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { payoutText } from '@yays/shared';
 import { AppShell } from '@/components/app-shell';
 import { CheckinPopup, CheckinWeek, TaskList } from '@/components/popups';
 import { Banner, LineArt, OvalButton } from '@/components/ui';
@@ -40,8 +41,10 @@ export default function EarnPage() {
             <span className="p2-hero__eyebrow">BTCY tokens</span>
             <div className="p2-hero__num" data-testid="points-balance">{p ? fmtPoints(p.balance) : '—'}</div>
             <span>{p ? `+${fmtPoints(p.earnedThisWeek)} this week${p.pending ? ` · ${fmtPoints(p.pending)} pending` : ''}` : ' '}</span>
+            {p?.payout && <span className="p2-small" data-testid="payout-where">{payoutText(p.payout).where}</span>}
+            {p?.payout && payoutText(p.payout).note && <span className="p2-small" role="note">{payoutText(p.payout).note}</span>}
             <div className="row" style={{ gap: 26, marginTop: 18 }}>
-              <OvalButton icon="upload" label="Withdraw" size="md" variant="secondary" href="/wallet" />
+              <OvalButton icon={p?.payout ? 'wallet' : 'upload'} label={p?.payout ? 'Wallet' : 'Withdraw'} size="md" variant="secondary" href="/wallet" />
               <OvalButton icon="clock" label="History" size="md" variant="secondary" href="/earn/history" />
             </div>
           </div>
