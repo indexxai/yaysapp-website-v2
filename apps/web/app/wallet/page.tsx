@@ -44,7 +44,7 @@ export default function WalletPage() {
         </div>
         {wallet.error && <Banner>{wallet.error}</Banner>}
         {w && !w.linked && ix.data && (
-          <IndexxSignIn email={ix.data.email ?? me?.email ?? null} ended={!!ix.data.email} sub={`Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.${paid ? '' : ' You can also withdraw BTCY tokens to the BTCY app.'}`} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
+          <IndexxSignIn email={ix.data.email ?? me?.email ?? null} ended={!!ix.data.email} sub={paid ? 'Your BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.' : 'Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in, and you can withdraw BTCY tokens to the BTCY app.'} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
         )}
         <div className="p2-grid p2-grid--wallet">
           <div className="p2-col" style={{ gap: 16, minWidth: 0 }}>

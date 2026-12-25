@@ -47,7 +47,7 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
         {done ? <ErrorBanner tone="success">{done}</ErrorBanner> : null}
         {!w && !wallet.error ? <ActivityIndicator color={t.ember} /> : null}
         {w && !linked && ix.data ? (
-          <IndexxSignIn email={ix.data.email ?? me.email ?? null} ended={!!ix.data.email} sub={`Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.${paid ? '' : ' You can also withdraw BTCY tokens to the BTCY app.'}`} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
+          <IndexxSignIn email={ix.data.email ?? me.email ?? null} ended={!!ix.data.email} sub={paid ? 'Your BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in.' : 'Your BTCY tokens, BTCY Nuggets, USDXX and Indexx Exchange balances show here once you sign in, and you can withdraw BTCY tokens to the BTCY app.'} onDone={(s) => { ix.setData(s); void wallet.reload(); }} />
         ) : null}
         {w && (earned.data || earned.error) ? (
           <View style={{ borderRadius: 26, padding: 20, gap: 4, backgroundColor: '#211b16', overflow: 'hidden' }} testID="card-inex">
