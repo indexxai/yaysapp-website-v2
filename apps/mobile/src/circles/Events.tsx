@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CIRCLE_LIMITS, CIRCLE_TIMES, type CircleComment, type CircleEvent, type CircleView, type CreateEventInput, type EventMode, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
 import { font, useTheme } from '../lib/theme';
@@ -11,7 +10,7 @@ import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { CommentBox, Thread } from './Posts';
 import { Banner, Card, Chip, DateBlock, Header, Note, Sheet, State, Tag, errText, isMember, longDay, shortDay, span, timeOf, tzName } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column, useSideInsets } from '../ui/wide';
 
 const where = (e: CircleEvent) => (e.mode === 'online' ? 'Online' : e.place);
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -66,7 +65,7 @@ export function EventsTab({ c, onNew, openEvent }: { c: CircleView; onNew: () =>
 
 export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: string; me: MeProfile; onBack: () => void; openCircle: (id: string) => void; openEdit: (circleId: string, eventId: string) => void }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const insets = useSideInsets();
   const [e, setE] = useState<CircleEvent | null>(null);
   const [c, setC] = useState<CircleView | null>(null);
   const [qs, setQs] = useState<CircleComment[]>([]);
@@ -85,8 +84,8 @@ export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: stri
   }, [id]);
   useEffect(() => { void load(); }, [load]);
   const act = async (fn: (a: Awaited<ReturnType<typeof api>>) => Promise<CircleEvent>) => { setBusy(true); setError(null); try { setE(await fn(await api())); } catch (x) { setError(errText(x)); } finally { setBusy(false); } };
-  if (notFound) return <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }}><Header back="Back" onBack={onBack} /><State icon="calendar" tone="plain" title="This event isn’t available">{notFound}</State></SafeAreaView>;
-  if (!e || !c) return <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></SafeAreaView>;
+  if (notFound) return <PageArea style={{ flex: 1, backgroundColor: t.surface }}><Header back="Back" onBack={onBack} /><State icon="calendar" tone="plain" title="This event isn’t available">{notFound}</State></PageArea>;
+  if (!e || !c) return <PageArea style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></PageArea>;
   const member = isMember(c);
   const full = e.seats !== null && e.going >= e.seats;
   const tz = e.timeZone;
@@ -98,7 +97,7 @@ export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: stri
         <ScrollView contentContainerStyle={{ paddingBottom: 16, paddingLeft: insets.left, paddingRight: insets.right }} keyboardShouldPersistTaps="handled">
           <View style={{ marginLeft: -insets.left, marginRight: -insets.right }}><Banner height={150}>
             <LineArt name="lantern" height={140} ink="#ffffff" opacity={0.6} style={{ right: 24, bottom: -10 }} />
-            <SafeAreaView edges={['top', 'left']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Events" size="sm" variant="secondary" onPress={onBack} /></View></SafeAreaView>
+            <PageArea edges={['top', 'left']} style={{ ...column, paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Events" size="sm" variant="secondary" onPress={onBack} /></View></PageArea>
           </Banner></View>
           <View style={{ ...column, padding: 12, gap: 12 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 }}>
@@ -352,9 +351,9 @@ export function EventFormScreen({ circleId, eventId, onBack, onSaved }: { circle
       else onSaved(await a.updateCircleEvent(e.id, { ...body, ...(e.hasOnlineLink && mode !== 'in_person' && !link.trim() ? { onlineUrl: undefined } : {}) }));
     } catch (x) { setError(errText(x)); setBusy(false); }
   };
-  if (e === undefined && !error) return <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></SafeAreaView>;
+  if (e === undefined && !error) return <PageArea style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></PageArea>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="event-form">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="event-form">
       <LineArt name="lantern" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Cancel" onBack={onBack} title={e ? (ended ? 'Recording and slides' : 'Edit event') : 'New event'} />
@@ -397,6 +396,6 @@ export function EventFormScreen({ circleId, eventId, onBack, onSaved }: { circle
           <View style={{ alignItems: 'center', paddingTop: 4 }}><OvalButton icon="check" label={e ? 'Save' : 'Create event'} size="lg" loading={busy} disabled={!ended && !title.trim()} onPress={() => void save()} /></View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </PageArea>
   );
 }

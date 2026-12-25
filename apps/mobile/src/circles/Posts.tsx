@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Pressable, ScrollView, Share, View, type TextInput as RNTextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import ImagePicker from 'react-native-image-crop-picker';
 import {
   CIRCLE_LIMITS, POST_REPORT_LABEL, POST_REPORT_REASONS, moneySchemeMatches,
@@ -15,7 +14,7 @@ import { LineArt } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text, TextInput } from '../ui/Text';
 import { AuthorTag, Card, Header, Marked, MenuRow, Note, Sheet, State, Tag, ago, dateShort, errText, isMember, offline } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 /* ------------------------------------------------------------------ photos */
 
@@ -248,7 +247,7 @@ export function ComposeScreen({ circleId, me, onBack, onPosted, onEvent }: { cir
   const addPhotos = async () => { try { const got = await pickPhotos(CIRCLE_LIMITS.photos - photos.length); setPhotos([...photos, ...got].slice(0, CIRCLE_LIMITS.photos)); } catch { setError('Could not open your photos. Allow access in Settings.'); } };
   const left = CIRCLE_LIMITS.post - text.length;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="compose-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="compose-screen">
       <LineArt name="snap" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ ...column, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 }}>
@@ -299,7 +298,7 @@ export function ComposeScreen({ circleId, me, onBack, onPosted, onEvent }: { cir
           <Text style={{ fontSize: 12, color: t['ink-soft'], textAlign: 'center' }}>If you send it, the owners decide. Repeated scam posts get people removed.</Text>
         </Sheet>
       ) : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -397,7 +396,7 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
   useEffect(() => { void load(); }, [load]);
   const member = c ? isMember(c) : false;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="post-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="post-screen">
       <LineArt name="reader" height={240} style={{ left: -36, right: undefined, bottom: 96 }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Feed" onBack={onBack} title="Post" />
@@ -422,6 +421,6 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
             </>
           )}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </PageArea>
   );
 }

@@ -1,13 +1,12 @@
 import React, { type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, CIRCLE_CATEGORY_LABEL, type CircleAuthor, type CircleCard, type CircleEventMini, type CircleView, type SchemeMatch } from '@yays/shared';
 import { font, useTheme, type Theme } from '../lib/theme';
 import { Icon, type IconName } from '../ui/Icon';
 import { OvalButton } from '../ui/kit';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
-import { Scrim, column, sheetColumn } from '../ui/wide';
+import { PageArea, Scrim, column, sheetColumn } from '../ui/wide';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pieces shared by the Circles screens: the circle's mark, tags, notes, empty states, event dates, sheets.
@@ -146,13 +145,13 @@ export function Sheet({ title, lead, onClose, children, testID }: { title: strin
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Scrim onPress={onClose} />
       <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' }} testID={testID}>
+      <PageArea edges={['bottom']} style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' }} testID={testID}>
         <ScrollView contentContainerStyle={{ ...column, padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink }}>{title}</Text>
           {lead ? <Text style={{ color: t['ink-soft'], fontSize: 14, lineHeight: 20 }}>{lead}</Text> : null}
           {children}
         </ScrollView>
-      </SafeAreaView>
+      </PageArea>
       </KeyboardAvoidingView>
     </Modal>
   );

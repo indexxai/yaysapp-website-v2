@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, View, type TextInput as RNTextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { ApiError, AI_MAX_INPUT, type AiChat, type AiChatSummary, type AiDocument, type AiImage, type AiMessage, type AiMode, type AiQuota, type ConversationSummary, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
@@ -13,7 +12,7 @@ import { Text, TextInput } from '../ui/Text';
 import { Chip, MenuRow, Sheet } from '../circles/common';
 import { Markdown } from './Markdown';
 import { BRAND, Bar, errText, timeLeft } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 const MODES: Array<{ id: AiMode; label: string; icon: IconName; hint: string }> = [
   { id: 'chat', label: 'Chat', icon: 'chat', hint: 'Ask Jack anything…' },
@@ -83,9 +82,9 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
   };
   const lastSources = [...(chat?.messages ?? [])].reverse().find((m) => m.role === 'assistant')?.sources ?? [];
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="jack-screen">
+    <PageArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="jack-screen">
       <LineArt name="reader" height={280} style={{ top: 150, bottom: undefined }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4, backgroundColor: t.ground, borderBottomWidth: 1, borderBottomColor: t.line }}>
+      <View style={{ backgroundColor: t.ground, borderBottomWidth: 1, borderBottomColor: t.line }}><View style={{ ...column, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4 }}>
         <OvalButton icon="arrow-left" label="Explore" size="sm" variant="secondary" onPress={onBack} />
         <Image source={BRAND.jack} style={{ width: 40, height: 40, marginBottom: 20 }} resizeMode="contain" />
         <View style={{ flex: 1, marginBottom: 20 }}>
@@ -93,12 +92,12 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
           <Text style={{ fontSize: 12, color: t['ink-soft'] }} numberOfLines={1}>{chat ? 'Jack’s AI · can make mistakes' : 'AI assistant · can make mistakes'}</Text>
         </View>
         <OvalButton icon="clock" label="History" size="sm" variant="ghost" onPress={() => setSheet('history')} />
-      </View>
+      </View></View>
       {quota ? (
-        <View testID="ai-quota" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: t.ground, borderBottomWidth: 1, borderBottomColor: t.line }}>
+        <View testID="ai-quota" style={{ backgroundColor: t.ground, borderBottomWidth: 1, borderBottomColor: t.line }}><View style={{ ...column, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
           {imageMode ? <><Icon name="image" size={14} color={t['ink-soft']} /><Text style={{ flex: 1, fontSize: 12, color: t['ink-soft'] }}><Text style={{ fontWeight: '800', color: t.ink }}>{picsLeft} of {quota.images.limit}</Text> pictures left today</Text></>
             : <><Bar done={quota.used} of={quota.limit} width="40%" /><Text style={{ flex: 1, fontSize: 12, color: t['ink-soft'], textAlign: 'right' }}><Text style={{ fontWeight: '800', color: t.ink }}>{quota.used} of {quota.limit}</Text> free messages today</Text></>}
-        </View>
+        </View></View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView ref={scroll} contentContainerStyle={{ ...column, padding: 12, gap: 10, flexGrow: 1 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" testID="ai-thread">
@@ -178,7 +177,7 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
       ) : null}
       {sheet && typeof sheet === 'object' && 'doc' in sheet ? <DocSheet doc={sheet.doc} onClose={() => setSheet(null)} onShare={() => setSheet({ share: { messageId: sheet.messageId, label: sheet.doc.title } })} /> : null}
       {sheet && typeof sheet === 'object' && 'share' in sheet ? <ShareSheet what={sheet.share} onClose={() => setSheet(null)} onSent={(c) => { setSheet(null); openChat(c); }} /> : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

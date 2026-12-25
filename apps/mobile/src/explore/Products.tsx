@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { INDEXX_LINKS, type IndexxBtcy, type IndexxEmmm, type IndexxShoperPal, type IndexxWallStreet, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
 import { font, useTheme } from '../lib/theme';
@@ -10,7 +9,7 @@ import { LineArt } from '../ui/LineArt';
 import { Text } from '../ui/Text';
 import { Card, Chip, Header, Note, Tag } from '../circles/common';
 import { BRAND, IconOval, IndexxSignIn, Logo, PRODUCTS, Stat, money, num, openSite, shortDate, timeLeft, useLoad } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 /** "5h 12m" from seconds. */
 const left = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
@@ -31,7 +30,7 @@ export function BtcyScreen({ me, onBack, invite }: { me: MeProfile; onBack: () =
     { label: 'Boost', value: b.boost.percent == null ? '—' : `+${b.boost.percent}%`, sub: '+5% per teammate mining, up to +50%', icon: 'trending-up' },
   ] : [];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="btcy-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="btcy-screen">
       <LineArt name="trader" height={300} style={{ right: -40, bottom: 10 }} />
       <Header back="Explore" onBack={onBack} title="BTCY" right={<OvalButton icon="external" label="Open app" size="sm" variant="soft" onPress={() => openSite(site)} />} />
       <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -83,7 +82,7 @@ export function BtcyScreen({ me, onBack, invite }: { me: MeProfile; onBack: () =
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -107,7 +106,7 @@ export function ProductsScreen({ me, tab: tab0, onBack }: { me: MeProfile; tab?:
   const ix = useLoad(() => api().then((a) => a.indexx()));
   const url = (v?.links ?? INDEXX_LINKS)[tab];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="products-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="products-screen">
       <LineArt name="explorer" height={300} />
       <Header back="Explore" onBack={onBack} title="Products" />
       <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -131,7 +130,7 @@ export function ProductsScreen({ me, tab: tab0, onBack }: { me: MeProfile; tab?:
         {tab === 'wallstreet' && v?.data ? <WallStreet w={v.data as IndexxWallStreet} /> : null}
         <Text style={{ marginHorizontal: 8, fontSize: 12, lineHeight: 17, color: t['ink-soft'] }}>Shown for information. Trades and purchases happen in each product, not in YaysApp.</Text>
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

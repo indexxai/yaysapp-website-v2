@@ -1,6 +1,5 @@
 import React, { type ReactNode } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MeProfile } from '@yays/shared';
 import { useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
@@ -9,20 +8,20 @@ import { Avatar } from '../ui/kit';
 import { LineArt, type ArtName } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 /** A tab's page: big title, the art behind, content that scrolls. */
 export function TabPage({ title, art, right, children, testID }: { title: string; art: ArtName; right?: ReactNode; children: ReactNode; testID?: string }) {
   const t = useTheme();
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID={testID}>
+    <PageArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID={testID}>
       <LineArt name={art} />
       <View style={styles.head}>
         <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>{title}</Text>
         {right}
       </View>
       <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { CIRCLE_CATEGORIES, CIRCLE_CATEGORY_LABEL, CIRCLE_LIMITS, type CircleCard, type CircleCategory, type CircleDiscover, type CircleView, type MyCircles } from '@yays/shared';
 import { api } from '../lib/api';
@@ -11,7 +10,7 @@ import { LineArt } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text, TextInput } from '../ui/Text';
 import { Card, Chip, CircleMark, CircleTags, DateBlock, EventMiniRow, Header, Note, State, errText, plural } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 export interface CircleNav {
   openCircle: (id: string) => void;
@@ -32,7 +31,7 @@ export function CirclesTab({ nav }: { nav: CircleNav }) {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const empty = mine && !mine.circles.length;
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="circles-screen">
+    <PageArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="circles-screen">
       <LineArt name="explorer" height={260} />
       <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 30, lineHeight: 36, color: t.ink }}>Circles</Text>
@@ -53,7 +52,7 @@ export function CirclesTab({ nav }: { nav: CircleNav }) {
         ) : null}
         {mine && mine.circles.length ? <Text style={{ marginHorizontal: 8, fontSize: 12, lineHeight: 17, color: t['ink-soft'] }}>Communities are now Circles: your groups, a feed of posts and events, all in one place.</Text> : null}
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -136,7 +135,7 @@ export function DiscoverScreen({ nav, onBack }: { nav: CircleNav; onBack: () => 
   const empty = d && !d.items.length && !d.featured;
   const f = d?.featured;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="discover-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="discover-screen">
       <LineArt name="morning" height={220} style={{ right: -40, bottom: 30 }} />
       <Header back="Circles" onBack={onBack} title="Discover" />
       <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -188,7 +187,7 @@ export function DiscoverScreen({ nav, onBack }: { nav: CircleNav; onBack: () => 
         {d?.items.length ? <Card pad={false}>{d.items.map((c) => <SuggestRow key={c.id} c={c} onJoined={set} open={() => nav.openCircle(c.id)} />)}</Card> : null}
         {d && d.items.some((c) => c.official || c.lookalike) ? <Text style={{ fontSize: 12, lineHeight: 17, color: t['ink-soft'], marginHorizontal: 8 }}>Only circles YaysApp has checked get the orange Official badge. Staff never ask you to send money.</Text> : null}
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -220,9 +219,9 @@ export function CircleFormScreen({ id, onBack, onSaved }: { id?: string; onBack:
     try { const a = await api(); onSaved(id ? await a.updateCircle(id, { ...common, listed, postApproval }) : await a.createCircle(common)); }
     catch (e) { setError(errText(e)); setBusy(false); }
   };
-  if (!loaded) return <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></SafeAreaView>;
+  if (!loaded) return <PageArea style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></PageArea>;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="circle-form">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="circle-form">
       <LineArt name="gear" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Cancel" onBack={onBack} title={id ? 'Circle settings' : 'Start a circle'} />
@@ -255,7 +254,7 @@ export function CircleFormScreen({ id, onBack, onSaved }: { id?: string; onBack:
           <View style={{ alignItems: 'center' }}><OvalButton icon="check" label={id ? 'Save' : 'Create circle'} size="lg" loading={busy} disabled={!name.trim()} onPress={() => void save()} /></View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

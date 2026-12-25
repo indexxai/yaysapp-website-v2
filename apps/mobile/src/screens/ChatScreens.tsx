@@ -4,7 +4,6 @@ import { Text, TextInput } from '../ui/Text';
 import { CallButtons } from '../calls/Calls';
 import { CatchUp } from '../chat/CatchUp';
 import { clearChat } from '../lib/push';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, DELETE_FOR_EVERYONE_MINUTES, MAX_FORWARD_TARGETS, MAX_TEXT, messagePreview, systemText, textLength, tickFor, type ConversationSummary, type MeProfile, type MessageInfo, type PublicProfile, type ReportReason, type ThreadItem } from '@yays/shared';
 import { AttachSheet, MediaBody, MediaViewer, RecordingBar, useVoiceRecorder } from '../chat/MediaParts';
 import { fromCamera, pickFiles, pickMedia, type Picked } from '../chat/media';
@@ -17,7 +16,7 @@ import { font, useTheme, type Theme } from '../lib/theme';
 import { Avatar, Banner, Field, JACK_LOGO, OvalButton } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { Oval } from '../ui/Oval';
-import { HeaderPage, column } from '../ui/wide';
+import { HeaderPage, PageArea, column } from '../ui/wide';
 
 /** The YaysApp doodle wallpaper as a small seamless tile (lines only), repeated so it reads as a pattern, tinted per theme. */
 const CHAT_WALLPAPER = require('../../assets/brand/chat-wallpaper-tile.png');
@@ -28,12 +27,12 @@ function ConnectionNotice() {
   if (s.connection === 'online') return null;
   const waiting = s.outbox.filter((p) => p.status === 'pending').length;
   return (
-    <View accessibilityRole="alert" style={[styles.notice, { backgroundColor: t['warning-wash'] }]}>
+    <View style={column}><View accessibilityRole="alert" style={[styles.notice, { backgroundColor: t['warning-wash'] }]}>
       <ActivityIndicator size="small" color={t['warning-ink']} />
       <Text style={{ flex: 1, color: t['warning-ink'], fontWeight: '600', fontSize: 13, lineHeight: 18 }}>
         {s.connection === 'connecting' ? 'Connecting…' : 'Waiting for network.'}{waiting ? ` ${waiting} message${waiting > 1 ? 's' : ''} will send when you're back online.` : ''}
       </Text>
-    </View>
+    </View></View>
   );
 }
 
@@ -54,7 +53,7 @@ export function ChatListScreen({ me, openChat, openNewChat, openNewGroup, openSe
   const rows = main.filter((c) => filter === 'all' || (filter === 'unread' ? hasUnread(c) : c.kind === 'group'));
   const archivedUnread = archived.filter(hasUnread).length;
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <PageArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
       <LineArt name="chat" place="center" />
       <View style={styles.listHead}>
         <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>Chats</Text>
@@ -66,7 +65,7 @@ export function ChatListScreen({ me, openChat, openNewChat, openNewGroup, openSe
       </View>
       {main.length || archived.length ? <FilterTabs value={filter} onChange={setFilter} unread={unread} /> : null}
       <ConnectionNotice />
-      {notice ? <View style={{ paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
+      {notice ? <View style={{ ...column, paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
       {!s.listLoaded && !all.length ? (s.connection === 'offline'
         ? <Text style={{ textAlign: 'center', margin: 32, color: t['ink-soft'], fontSize: 15 }}>Your chats will load when you're back online.</Text>
         : <ActivityIndicator style={{ marginTop: 40 }} color={t.ember} />) : (
@@ -102,7 +101,7 @@ export function ChatListScreen({ me, openChat, openNewChat, openNewGroup, openSe
         />
       )}
       <ChatActionsSheet c={actions} onClose={() => setActions(null)} onNotice={(text, tone = 'danger') => setNotice({ text, tone })} />
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -119,7 +118,7 @@ export function ArchivedScreen({ me, openChat }: { me: MeProfile; openChat: (id:
     <HeaderPage>
       <LineArt name="lantern" place="center" />
       <Text accessibilityRole="header" style={[styles.h1, column, { color: t.ink, paddingHorizontal: 20, paddingBottom: 8 }]}>Archived</Text>
-      {notice ? <View style={{ paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
+      {notice ? <View style={{ ...column, paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
       <FlatList data={rows} keyExtractor={(c) => c.id} contentContainerStyle={column}
         renderItem={({ item }) => <ChatRow c={item} me={me.id} typing={false} onPress={() => openChat(item.id)} onLongPress={() => setActions(item)} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: t.line, marginLeft: 76 }} />}
@@ -195,7 +194,7 @@ export function ForwardScreen({ conversationId, messageId, onDone }: { conversat
         <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>Forward to</Text>
         <Text style={{ color: t['ink-soft'], fontSize: 14 }}>Pick up to {MAX_FORWARD_TARGETS} chats{picked.length ? ` · ${picked.length} picked` : ''}.</Text>
       </View>
-      {error ? <View style={{ paddingHorizontal: 16 }}><Banner>{error}</Banner></View> : null}
+      {error ? <View style={{ ...column, paddingHorizontal: 16 }}><Banner>{error}</Banner></View> : null}
       <FlatList data={chats} keyExtractor={(c) => c.id} style={{ flex: 1 }} contentContainerStyle={column}
         renderItem={({ item }) => {
           const on = picked.includes(item.id);
@@ -367,7 +366,7 @@ export function ChatScreen({ id, onBack, openForward, openInfo, openChatInfo, op
     notice: (text, tone = 'danger') => setNotice({ text, tone }),
   }), [engine, id, openForward, openInfo]);
 
-  if (error) return <SafeAreaView style={{ flex: 1, padding: 24, gap: 16, backgroundColor: t.ground }}><Banner>{error}</Banner><OvalButton icon="arrow-left" label="Back to chats" variant="ghost" onPress={onBack} /></SafeAreaView>;
+  if (error) return <PageArea style={{ flex: 1, padding: 24, gap: 16, backgroundColor: t.ground }}><Banner>{error}</Banner><OvalButton icon="arrow-left" label="Back to chats" variant="ghost" onPress={onBack} /></PageArea>;
   if (!c) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.surface }}><ActivityIndicator color={t.ember} /></View>;
   const name = group ? c.group?.name ?? 'Group' : c.peer?.displayName ?? 'Chat';
   const photo = group ? c.group?.photoUrl : c.peer?.photoUrl;
@@ -378,8 +377,8 @@ export function ChatScreen({ id, onBack, openForward, openInfo, openChatInfo, op
   const pin = c.pins[0];
   return (
     <ActionsCtx.Provider value={actions}>
-      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: t.ground }}>
-        <View style={[styles.head, { borderBottomColor: t.line }]}>
+      <PageArea edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: t.ground }}>
+        <View style={{ borderBottomWidth: 1, borderBottomColor: t.line }}><View style={styles.head}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to chats" onPress={onBack} hitSlop={12}><Icon name="arrow-left" size={24} color={t.ink} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={group ? 'Group info' : 'Contact info'} onPress={openChatInfo} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <View>
@@ -395,16 +394,16 @@ export function ChatScreen({ id, onBack, openForward, openInfo, openChatInfo, op
             <Image source={JACK_LOGO} style={{ width: 24, height: 24, opacity: catchUp ? 1 : 0.55 }} resizeMode="contain" />
           </Pressable>
           <CallButtons conversationId={id} canCall={c.canSend && !(group && c.group?.announcements)} live={c.call} />
-        </View>
+        </View></View>
         {pin ? (
-          <View testID="pinned" style={[styles.pinBar, { backgroundColor: t.ground, borderBottomColor: t.line }]}>
+          <View testID="pinned" style={{ backgroundColor: t.ground, borderBottomWidth: 1, borderBottomColor: t.line }}><View style={styles.pinBar}>
             <Icon name="pin" size={16} color={t['ember-ink']} />
             <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, color: t.ink }}><Text style={{ fontWeight: '700' }}>Pinned{c.pins.length > 1 ? ` (${c.pins.length})` : ''}: </Text>{pin.text || 'Message'}</Text>
-          </View>
+          </View></View>
         ) : null}
         {catchUp ? <CatchUp c={c} onClose={() => setCatchUp(false)} /> : null}
         <ConnectionNotice />
-        {notice ? <View style={{ paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
+        {notice ? <View style={{ ...column, paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.surface }} behavior="padding">
           {/* The YaysApp doodle wallpaper behind the messages; date labels and notices sit on their own pills, so they stay readable on it. */}
           <Image source={CHAT_WALLPAPER} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', tintColor: t.ember, opacity: t.scheme === 'dark' ? 0.25 : 0.2 }]} resizeMode="repeat" accessibilityIgnoresInvertColors testID="chat-wallpaper" />
@@ -434,7 +433,7 @@ export function ChatScreen({ id, onBack, openForward, openInfo, openChatInfo, op
         </KeyboardAvoidingView>
         <MessageSheet m={sheet} c={c} onClose={() => setSheet(null)} />
         <MediaViewer m={viewing} onClose={() => setViewing(null)} />
-      </SafeAreaView>
+      </PageArea>
     </ActionsCtx.Provider>
   );
 }
@@ -556,9 +555,9 @@ const styles = StyleSheet.create({
   badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 32 },
   emptyTitle: { fontFamily: font.display, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1 },
+  head: { ...column, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   dot: { position: 'absolute', right: 0, bottom: 0, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
-  pinBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1 },
+  pinBar: { ...column, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   typing: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderBottomLeftRadius: 6 },
   cannot: { padding: 16, borderTopWidth: 1 },
 });

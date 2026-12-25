@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { CIRCLE_CATEGORY_LABEL, CIRCLE_LIMITS, CIRCLE_TIMES, type CircleEvent, type CircleMemberRow, type CirclePost, type CircleReview, type CircleView, type CommunityGroup, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
@@ -13,7 +12,7 @@ import { Text } from '../ui/Text';
 import { EventRow, EventsTab } from './Events';
 import { PostCard } from './Posts';
 import { Banner, Card, Chip, CircleMark, CircleTags, Note, Sheet, State, Tag, dateShort, errText, isMember, plural } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column, useSideInsets } from '../ui/wide';
 
 type TabKey = 'feed' | 'events' | 'chats' | 'members' | 'review' | 'about';
 export interface OneCircleNav {
@@ -30,7 +29,7 @@ export interface OneCircleNav {
 /** One circle: banner, name, then Feed · Events · Chats · About (and Members · Review for its owners). */
 export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MeProfile; tab?: TabKey; nav: OneCircleNav }) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const insets = useSideInsets();
   const [c, setC] = useState<CircleView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -45,7 +44,7 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useFocusEffect(useCallback(() => { void load(); setFresh((n) => n + 1); }, [load]));
   if (gone) return <Unavailable onBack={nav.back} discover={nav.discover} />;
-  if (!c) return <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></SafeAreaView>;
+  if (!c) return <PageArea style={{ flex: 1, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={t.ember} /></PageArea>;
   if (c.access === 'removed') return <Removed c={c} onBack={nav.back} />;
   const member = isMember(c);
   const admin = c.access === 'admin';
@@ -64,7 +63,7 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void load().finally(() => { setRefreshing(false); setFresh((n) => n + 1); }); }} />}>
         <View>
           <View style={{ marginLeft: -insets.left, marginRight: -insets.right }}><Banner>
-            <SafeAreaView edges={['top', 'left']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={nav.back} /></View></SafeAreaView>
+            <PageArea edges={['top', 'left']} style={{ ...column, paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={nav.back} /></View></PageArea>
           </Banner></View>
           <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, marginTop: -30 }}>
             <CircleMark c={c} size={72} onBanner />
@@ -109,11 +108,11 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
 function Unavailable({ onBack, discover }: { onBack: () => void; discover: () => void }) {
   const t = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, padding: 16 }} testID="circle-unavailable">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface, padding: 16 }} testID="circle-unavailable">
       <LineArt name="explorer" height={240} />
       <View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Back" size="sm" variant="secondary" onPress={onBack} /></View>
       <State icon="link" tone="plain" title="This circle isn’t available" actions={<OvalButton icon="compass" label="Discover circles" size="lg" onPress={discover} />}>The link may be wrong, or the circle was deleted or made hidden by its owners.</State>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -122,14 +121,14 @@ function Removed({ c, onBack }: { c: CircleView; onBack: () => void }) {
   const t = useTheme();
   const r = c.removed!;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface, padding: 16, gap: 12 }} testID="removed">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface, padding: 16, gap: 12 }} testID="removed">
       <LineArt name="explorer" height={240} style={{ left: -30, right: undefined }} />
       <View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={onBack} /></View>
       <State icon="logout" tone="plain" title="You were removed from this circle">
         An owner of {c.name} removed you on {dateShort(r.at)}{r.reason ? ` for breaking ${r.reason.replace(/^Rule/, 'rule')}` : ''}. You can’t see its posts, and you can ask to join again from {dateShort(r.until)}.
       </State>
       <Note icon="info" tone="plain">Think it’s a mistake? Contact YaysApp support. Your own past posts stay visible to members unless you delete them.</Note>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

@@ -6,7 +6,7 @@ import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
 import { Oval } from './Oval';
 import { Text } from './Text';
-import { column } from './wide';
+import { column, useSideInsets } from './wide';
 
 export type TabName = 'Chats' | 'Calls' | 'Circles' | 'Explore' | 'Me';
 export const TABS: Array<{ name: TabName; icon: IconName }> = [
@@ -17,8 +17,9 @@ export const TABS: Array<{ name: TabName; icon: IconName }> = [
 export function TabBar({ state, navigation, badges }: BottomTabBarProps & { badges: Partial<Record<TabName, { n: number; label: string }>> }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const side = useSideInsets();
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.ground, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 10), paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.ground, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 10), paddingLeft: side.left, paddingRight: side.right }]}>
       <View style={styles.row}>
       {state.routes.map((r, i) => {
         const tab = TABS.find((x) => x.name === r.name)!;

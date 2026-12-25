@@ -8,6 +8,7 @@ import { OvalButton, TextLink } from '../ui/kit';
 import { Text } from '../ui/Text';
 import { Sheet } from '../circles/common';
 import { BRAND, errText } from '../explore/common';
+import { column } from '../ui/wide';
 
 /**
  * "Catch up" in a chat (p03, p04): asks once per chat before Jack's AI reads it, then shows a short summary above the
@@ -40,7 +41,7 @@ export function CatchUp({ c, onClose }: { c: ConversationSummary; onClose: () =>
     );
   }
   return (
-    <View accessibilityRole="summary" testID="catchup" style={{ flexDirection: 'row', gap: 10, marginHorizontal: 10, marginVertical: 6, padding: 12, borderRadius: 18, backgroundColor: t['ember-wash'] }}>
+    <View style={column}><View accessibilityRole="summary" testID="catchup" style={{ flexDirection: 'row', gap: 10, marginHorizontal: 10, marginVertical: 6, padding: 12, borderRadius: 18, backgroundColor: t['ember-wash'] }}>
       <Image source={BRAND.jack} style={{ width: 28, height: 28 }} resizeMode="contain" />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={{ fontWeight: '800', color: t.ink }}>{step === 'busy' ? 'Jack is reading the chat…' : error ? 'Couldn’t summarise' : `Summary of ${s!.count} message${s!.count === 1 ? '' : 's'}`}</Text>
@@ -53,6 +54,6 @@ export function CatchUp({ c, onClose }: { c: ConversationSummary; onClose: () =>
         ) : null}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel="Close summary" onPress={onClose} hitSlop={10}><Icon name="close" size={16} color={t['ink-soft']} /></Pressable>
-    </View>
+    </View></View>
   );
 }

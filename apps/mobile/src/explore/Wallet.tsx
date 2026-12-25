@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, ErrorCode, type MeProfile, type Withdrawal, type WithdrawalsPage, type WithdrawQuote } from '@yays/shared';
 import { api } from '../lib/api';
 import { font, useTheme } from '../lib/theme';
@@ -10,7 +9,7 @@ import { LineArt } from '../ui/LineArt';
 import { Text, TextInput } from '../ui/Text';
 import { Card, Header, Note, Sheet, Tag } from '../circles/common';
 import { BRAND, IconOval, IndexxSignIn, Logo, errText, money, num, useLoad, when } from './common';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 const STATUS: Record<Withdrawal['status'], { label: string; tone: 'ok' | 'danger' | 'warn' }> = {
   completed: { label: 'Completed', tone: 'ok' }, failed: { label: 'Failed · BTCY returned', tone: 'danger' }, processing: { label: 'Processing', tone: 'warn' },
@@ -36,7 +35,7 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
   const refresh = async () => { await wallet.reload(); await loadHistory(); void earned.reload(); };
   const show = (s: string) => (hidden ? '•••' : s);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="wallet-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="wallet-screen">
       <LineArt name="wallet" height={300} style={{ right: -40, bottom: 30 }} />
       <Header back="Explore" onBack={onBack} title="Wallet" right={linked ? <OvalButton icon={hidden ? 'eye' : 'eye-off'} label={hidden ? 'Show' : 'Hide'} size="sm" variant="ghost" onPress={() => setHidden(!hidden)} /> : undefined} />
       <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled"
@@ -97,7 +96,7 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
         <WithdrawSheet onClose={() => setWithdrawing(false)} onDone={(r) => { setWithdrawing(false); setDone(`${num(r.amount)} BTCY is on its way to your BTCY app wallet.`); void refresh(); }}
           onSignedOut={() => { setWithdrawing(false); void ix.reload(); void wallet.reload(); }} />
       ) : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -209,7 +208,7 @@ export function IndexxScreen({ me, onBack }: { me: MeProfile; onBack: () => void
   const signOut = async () => { setBusy(true); try { s.setData(await (await api()).unlinkIndexx()); setMsg({ tone: 'success', text: 'Signed out of Indexx.' }); } catch (e) { setMsg({ tone: 'danger', text: errText(e) }); } finally { setBusy(false); } };
   const d = s.data;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="indexx-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="indexx-screen">
       <LineArt name="coins" place="center" />
       <Header back="Back" onBack={onBack} title="Indexx account" />
       <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
@@ -238,6 +237,6 @@ export function IndexxScreen({ me, onBack }: { me: MeProfile; onBack: () => void
           ))}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }

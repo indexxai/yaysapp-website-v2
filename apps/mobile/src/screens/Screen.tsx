@@ -1,15 +1,14 @@
 import React, { type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../ui/Text';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, useTheme } from '../lib/theme';
 import { LineArt, type ArtName } from '../ui/LineArt';
-import { column } from '../ui/wide';
+import { PageArea, column } from '../ui/wide';
 
 export function Screen({ title, lead, children, background = 'ground', header, art = 'chat' }: { title?: string; lead?: ReactNode; children: ReactNode; background?: 'ground' | 'surface'; header?: ReactNode; /** The big faded picture behind the screen. */ art?: ArtName }) {
   const t = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t[background] }}>
+    <PageArea style={{ flex: 1, backgroundColor: t[background] }}>
       <LineArt name={art} place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
@@ -19,7 +18,7 @@ export function Screen({ title, lead, children, background = 'ground', header, a
           <View style={{ gap: 20 }}>{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 const styles = StyleSheet.create({
