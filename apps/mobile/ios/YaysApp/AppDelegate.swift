@@ -24,7 +24,38 @@ class AppDelegate: RCTAppDelegate {
     // They will be passed down to the ViewController used by React Native.
     self.initialProps = [:]
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // The window comes from SceneDelegate, so RCTAppDelegate must not make its own.
+    self.automaticallyLoadReactNativeWindow = false
+    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    // A silent push can start YaysApp in the background, where there may be no window: run the JavaScript anyway.
+    if launchOptions?[.remoteNotification] != nil { startReactNative(launchOptions: launchOptions) }
+    return launched
+  }
+
+  // ---- Starting React Native: once, with the window or before it (calls and silent pushes) ----
+  private var reactRoot: UIViewController?
+
+  @discardableResult
+  func startReactNative(launchOptions: [AnyHashable: Any]? = nil) -> UIViewController {
+    if let reactRoot { return reactRoot }
+    let view = rootViewFactory().view(withModuleName: moduleName ?? "YaysApp", initialProperties: initialProps, launchOptions: launchOptions)
+    let controller: UIViewController = createRootViewController()
+    setRootView(view, toRootViewController: controller)
+    reactRoot = controller
+    return controller
+  }
+
+  /** Called by SceneDelegate when the app's window is there. */
+  func showReactNative(in sceneWindow: UIWindow, launchOptions: [UIApplication.LaunchOptionsKey: Any]) {
+    // React Native and the libraries look for the window here.
+    self.window = sceneWindow
+    // React Native measures the window as it starts, so the window is shown first (with the launch screen).
+    if reactRoot == nil {
+      sceneWindow.rootViewController = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController() ?? UIViewController()
+      sceneWindow.makeKeyAndVisible()
+    }
+    sceneWindow.rootViewController = startReactNative(launchOptions: launchOptions)
+    sceneWindow.makeKeyAndVisible()
   }
 
   // ---- Notifications (Apple's push service), passed on to the app's JavaScript ----
@@ -40,7 +71,7 @@ class AppDelegate: RCTAppDelegate {
     RNCPushNotificationIOS.didReceiveRemoteNotification(userInfo, fetchCompletionHandler: completionHandler)
   }
 
-  // ---- yaysapp:// links (Facebook sign-in comes back this way) ----
+  // ---- yaysapp:// links (Facebook sign-in comes back this way). SceneDelegate gets them now; kept as a fallback. ----
   override func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
     RCTLinkingManager.application(app, open: url, options: options)
   }
@@ -88,6 +119,8 @@ extension AppDelegate: PKPushRegistryDelegate {
     if (d["type"] as? String) == "call_end" {
       RNCallKeep.endCall(withUUID: uuid, reason: 2)
     }
+    // YaysApp may have been closed, with no window: the JavaScript still has to run to answer or decline.
+    startReactNative()
   }
 }
 

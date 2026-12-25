@@ -18,6 +18,7 @@
 		3F7FB46AD9E9733A2F5F5221 /* Atomic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262B637CEA7EBDF2E4D203C6 /* Atomic.swift */; };
 		51AD01D44D0B4E65A6C6BC44 /* NunitoSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E42AA4EF1D7F4BB29BE8B494 /* NunitoSans-ExtraBold.ttf */; };
 		5966EFB07AB14C7781DA0387 /* NunitoSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7F15ECC6366344B2A7832D86 /* NunitoSans-Regular.ttf */; };
+		5CE27A012F00000200000002 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE27A012F00000200000001 /* SceneDelegate.swift */; };
 		5D49BA9E0F6A4456AD652166 /* Outfit-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 36A6A9D84F5C4801900BB60D /* Outfit-SemiBold.ttf */; };
 		688E065829B44A72AFB5ADBA /* Outfit-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DC38CA19814A479295A3312E /* Outfit-Bold.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
@@ -69,6 +70,7 @@
 		36A6A9D84F5C4801900BB60D /* Outfit-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-SemiBold.ttf"; path = "../assets/fonts/Outfit-SemiBold.ttf"; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-YaysApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YaysApp.debug.xcconfig"; path = "Target Support Files/Pods-YaysApp/Pods-YaysApp.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-YaysApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-YaysApp.release.xcconfig"; path = "Target Support Files/Pods-YaysApp/Pods-YaysApp.release.xcconfig"; sourceTree = "<group>"; };
+		5CE27A012F00000200000001 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = YaysApp/SceneDelegate.swift; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-YaysApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-YaysApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6006A32298B37A3A1BEF35D9 /* ScreenShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		629D864792F54ABA9DDFDC24 /* NunitoSans-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "NunitoSans-Bold.ttf"; path = "../assets/fonts/NunitoSans-Bold.ttf"; sourceTree = "<group>"; };
@@ -111,6 +113,7 @@
 			children = (
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
+				5CE27A012F00000200000001 /* SceneDelegate.swift */,
 				888D4567F164BC97E3E0126C /* YaysBroadcast.m */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -390,6 +393,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				5CE27A012F00000200000002 /* SceneDelegate.swift in Sources */,
 				EBF0582BC2AFF2E8AFFD887F /* YaysBroadcast.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
