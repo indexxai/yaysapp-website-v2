@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { CIRCLE_CATEGORY_LABEL, CIRCLE_LIMITS, CIRCLE_TIMES, type CircleEvent, type CircleMemberRow, type CirclePost, type CircleReview, type CircleView, type CommunityGroup, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
@@ -30,6 +30,7 @@ export interface OneCircleNav {
 /** One circle: banner, name, then Feed · Events · Chats · About (and Members · Review for its owners). */
 export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MeProfile; tab?: TabKey; nav: OneCircleNav }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [c, setC] = useState<CircleView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -59,12 +60,12 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
   return (
     <View style={{ flex: 1, backgroundColor: t.surface }} testID="circle-screen">
       <LineArt name={art[0]} height={240} style={art[1] === 'left' ? { left: -36, right: undefined, bottom: 40 } : { bottom: 40 }} />
-      <ScrollView stickyHeaderIndices={c.canRead ? [1] : undefined} contentContainerStyle={{ paddingBottom: 30 }}
+      <ScrollView stickyHeaderIndices={c.canRead ? [1] : undefined} contentContainerStyle={{ paddingBottom: 30, paddingLeft: insets.left, paddingRight: insets.right }}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void load().finally(() => { setRefreshing(false); setFresh((n) => n + 1); }); }} />}>
         <View>
-          <Banner>
-            <SafeAreaView edges={['top']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={nav.back} /></View></SafeAreaView>
-          </Banner>
+          <View style={{ marginLeft: -insets.left, marginRight: -insets.right }}><Banner>
+            <SafeAreaView edges={['top', 'left']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={nav.back} /></View></SafeAreaView>
+          </Banner></View>
           <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, marginTop: -30 }}>
             <CircleMark c={c} size={72} onBanner />
             <View style={{ flex: 1, paddingTop: 36, gap: 4 }}>
@@ -77,13 +78,13 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
           {error ? <View style={{ ...column, paddingHorizontal: 12, paddingTop: 10 }}><ErrorBanner>{error}</ErrorBanner></View> : null}
         </View>
         {c.canRead ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: t.surface, borderBottomWidth: 1, borderBottomColor: t.line, marginTop: 10 }} contentContainerStyle={{ gap: 22, paddingHorizontal: 16 }} accessibilityRole="tablist">
+          <View style={{ backgroundColor: t.surface, borderBottomWidth: 1, borderBottomColor: t.line, marginTop: 10 }}><ScrollView horizontal showsHorizontalScrollIndicator={false} style={column} contentContainerStyle={{ gap: 22, paddingHorizontal: 16 }} accessibilityRole="tablist">
             {tabs.map(([k, l]) => (
               <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={l} onPress={() => setTab(k)} style={{ paddingVertical: 10, borderBottomWidth: 3, borderBottomColor: tab === k ? t.ember : 'transparent' }}>
                 <Text style={{ fontFamily: font.display, fontWeight: '700', fontSize: 14, color: tab === k ? t['ember-ink'] : t['ink-soft'] }}>{l}</Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </ScrollView></View>
         ) : null}
         <View style={{ ...column, padding: 12, gap: 10 }}>
           {!c.canRead ? <PrivateGate c={c} onChange={setC} /> : (

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CIRCLE_LIMITS, CIRCLE_TIMES, type CircleComment, type CircleEvent, type CircleView, type CreateEventInput, type EventMode, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
 import { font, useTheme } from '../lib/theme';
@@ -66,6 +66,7 @@ export function EventsTab({ c, onNew, openEvent }: { c: CircleView; onNew: () =>
 
 export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: string; me: MeProfile; onBack: () => void; openCircle: (id: string) => void; openEdit: (circleId: string, eventId: string) => void }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [e, setE] = useState<CircleEvent | null>(null);
   const [c, setC] = useState<CircleView | null>(null);
   const [qs, setQs] = useState<CircleComment[]>([]);
@@ -94,11 +95,11 @@ export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: stri
   return (
     <View style={{ flex: 1, backgroundColor: t.surface }} testID="event-screen">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
-          <Banner height={150}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 16, paddingLeft: insets.left, paddingRight: insets.right }} keyboardShouldPersistTaps="handled">
+          <View style={{ marginLeft: -insets.left, marginRight: -insets.right }}><Banner height={150}>
             <LineArt name="lantern" height={140} ink="#ffffff" opacity={0.6} style={{ right: 24, bottom: -10 }} />
-            <SafeAreaView edges={['top']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Events" size="sm" variant="secondary" onPress={onBack} /></View></SafeAreaView>
-          </Banner>
+            <SafeAreaView edges={['top', 'left']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Events" size="sm" variant="secondary" onPress={onBack} /></View></SafeAreaView>
+          </Banner></View>
           <View style={{ ...column, padding: 12, gap: 12 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 }}>
               <DateBlock iso={e.startsAt} tz={tz} />
@@ -169,8 +170,8 @@ export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: stri
             {cancelled ? <View style={{ alignItems: 'center' }}><OvalButton icon="calendar" label="Other events" variant="soft" onPress={() => openCircle(c.id)} /></View> : null}
           </View>
         </ScrollView>
-        {member && !cancelled ? <CommentBox me={me} placeholder="Ask a question…" replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={c.muted ? 'You’re muted in this circle for now.' : null}
-          onSend={async (text) => { await (await api()).askEventQuestion(e.id, text, replyTo?.id); setReplyTo(null); await load(); }} /> : null}
+        {member && !cancelled ? <View style={{ paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: t.ground }}><CommentBox me={me} placeholder="Ask a question…" replyTo={replyTo} onCancelReply={() => setReplyTo(null)} disabled={c.muted ? 'You’re muted in this circle for now.' : null}
+          onSend={async (text) => { await (await api()).askEventQuestion(e.id, text, replyTo?.id); setReplyTo(null); await load(); }} /></View> : null}
       </KeyboardAvoidingView>
       {cancelling ? <CancelSheet e={e} onClose={() => setCancelling(false)} onDone={(x) => { setCancelling(false); setE(x); }} /> : null}
     </View>

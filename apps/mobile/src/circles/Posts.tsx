@@ -361,7 +361,8 @@ export function CommentBox({ me, replyTo, onCancelReply, onSend, disabled, place
   if (disabled) return <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}><Icon name="volume-off" size={16} color={t['ink-soft']} /><Text style={{ flex: 1, color: t['ink-soft'], fontSize: 13 }}>{disabled}</Text></View>;
   const send = async () => { setBusy(true); setError(null); try { await onSend(text.trim()); setText(''); } catch (e) { setError(errText(e)); } finally { setBusy(false); } };
   return (
-    <View style={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6, backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}>
+    <View style={{ backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}>
+      <View style={{ ...column, gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6 }}>
       {error ? <Banner>{error}</Banner> : null}
       {replyTo ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 6 }}><Text style={{ flex: 1, fontSize: 13, color: t['ink-soft'] }}>Replying to {replyTo.author.displayName}</Text><TextLink label="Cancel" onPress={onCancelReply} /></View> : null}
       {marks.length ? <Note icon="alert-triangle" tone="danger">Take out “{marks.map((m) => m.text).join('”, “')}”. Circles don’t allow promising profits or asking for money.</Note> : null}
@@ -370,6 +371,7 @@ export function CommentBox({ me, replyTo, onCancelReply, onSend, disabled, place
         <TextInput accessibilityLabel={placeholder} placeholder={placeholder} placeholderTextColor={t['ink-faint']} value={text} maxLength={CIRCLE_LIMITS.comment} multiline onChangeText={setText}
           style={{ flex: 1, minHeight: 44, maxHeight: 120, marginBottom: 22, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, backgroundColor: t.surface, color: t.ink, fontSize: 15 }} />
         <OvalButton icon="send" label="Send" size="sm" loading={busy} disabled={!text.trim() || marks.length > 0} onPress={() => void send()} />
+      </View>
       </View>
     </View>
   );
