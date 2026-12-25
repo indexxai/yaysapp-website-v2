@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, type CommunityInvitePreview, type InvitePreview } from '@yays/shared';
 import { api } from '../lib/api';
 import { useEngine } from '../lib/chat';
@@ -9,6 +8,7 @@ import { Avatar, Banner, OvalButton } from '../ui/kit';
 import { LineArt } from '../ui/LineArt';
 import { Text } from '../ui/Text';
 import { CircleMark, Header, Note } from '../circles/common';
+import { PageArea, column } from '../ui/wide';
 
 const errText = (e: unknown, f: string) => (e instanceof ApiError ? e.message : f);
 
@@ -35,10 +35,10 @@ export function JoinInviteScreen({ kind, code, onBack, openChat, openCircle }: {
   const p = g ?? c;
   const group = kind === 'group';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="join-invite">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="join-invite">
       <LineArt name="hype" height={220} />
       <Header back="Back" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, alignItems: 'center' }}>
+      <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 14, alignItems: 'center' }}>
         {error ? <View style={{ alignSelf: 'stretch' }}><Banner>{error}</Banner></View> : null}
         {!p && !error ? <ActivityIndicator color={t.ember} style={{ marginTop: 40 }} /> : null}
         {!p && error ? <OvalButton icon="refresh" label="Try again" variant="soft" onPress={() => void load()} /> : null}
@@ -74,6 +74,6 @@ export function JoinInviteScreen({ kind, code, onBack, openChat, openCircle }: {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }

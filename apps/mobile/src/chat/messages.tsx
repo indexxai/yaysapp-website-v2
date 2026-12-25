@@ -14,6 +14,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { withMentions } from './PollParts';
+import { Scrim, sheetColumn } from '../ui/wide';
 
 const minutesSince = (iso: string) => (Date.now() - Date.parse(iso)) / 60000;
 /** The same rules as the web: edit your own text for 15 minutes; delete for everyone for 15 minutes (admins: any message). */
@@ -190,8 +191,9 @@ export function MessageSheet({ m, c, onClose }: { m: ThreadItem | null; c: Conve
   ];
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close menu" style={styles.scrim} onPress={onClose} />
-      <View testID="message-sheet" style={[styles.sheet, { backgroundColor: t.ground, paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <Scrim onPress={onClose} />
+      <Pressable accessibilityLabel="Close menu" style={{ flex: 1 }} onPress={onClose} />
+      <View testID="message-sheet" style={[styles.sheet, sheetColumn, { backgroundColor: t.ground, paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={[styles.grab, { backgroundColor: t['line-strong'] }]} />
         {member ? (
           <View accessibilityRole="menu" accessibilityLabel="Reactions" style={styles.reactRow}>
@@ -245,7 +247,6 @@ const styles = StyleSheet.create({
   metaText: { fontSize: 11, fontWeight: '600', opacity: 0.85 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: -4, paddingHorizontal: 6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 12, borderWidth: 1 },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8, paddingHorizontal: 8 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 10 },
   reactRow: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 8, paddingBottom: 8 },

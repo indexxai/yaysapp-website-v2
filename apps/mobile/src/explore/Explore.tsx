@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { ApiError, INDEXX_LINKS, type ExploreView, type MeProfile } from '@yays/shared';
 import { api } from '../lib/api';
@@ -13,6 +12,7 @@ import { Text, TextInput } from '../ui/Text';
 import { Card, Header, Sheet } from '../circles/common';
 import { CheckinPopup } from './Popups';
 import { BRAND, IconOval, IndexxSignIn, LinkRow, Logo, PRODUCTS, errText, money, num, openSite, useLoad, type ProductId } from './common';
+import { PageArea, column } from '../ui/wide';
 
 export interface ExploreNav { ai: () => void; earn: () => void; wallet: () => void; invite: () => void; help: () => void; btcy: () => void; product: (p: 'emmm' | 'shoperpal' | 'rehuman' | 'wallstreet') => void; indexx: () => void }
 
@@ -46,9 +46,9 @@ export function ExploreScreen({ me, nav }: { me: MeProfile; nav: ExploreNav }) {
   const c = checkin.data;
   const openProduct = (id: ProductId) => (id === 'btcy' ? nav.btcy() : id === 'academy' ? undefined : nav.product(id));
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.surface }} testID="explore-screen">
+    <PageArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="explore-screen">
       <LineArt name="skater" height={300} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+      <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 30, lineHeight: 36, color: t.ink }}>Explore</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`BTCY tokens earned in YaysApp: ${points.data ? points.data.balance.toLocaleString('en-US') : ''}. Opens Earn`} onPress={nav.earn}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, paddingRight: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: t['ember-wash'] }}>
@@ -56,7 +56,7 @@ export function ExploreScreen({ me, nav }: { me: MeProfile; nav: ExploreNav }) {
           <Text testID="explore-balance" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 14, color: t['ember-ink'] }}>{points.data ? points.data.balance.toLocaleString('en-US') : '—'}</Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void Promise.all([checkin.reload(), x.reload(), ix.reload(), points.reload()]).finally(() => setRefreshing(false)); }} />}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.raised }}>
           <Icon name="search" size={18} color={t['ink-soft']} />
@@ -118,7 +118,7 @@ export function ExploreScreen({ me, nav }: { me: MeProfile; nav: ExploreNav }) {
         </Card>
       </ScrollView>
       {claiming && c ? <CheckinPopup first={me.displayName.split(/\s+/)[0] ?? ''} status={c} onClose={() => { setClaiming(false); void checkin.reload(); void points.reload(); }} onEarn={nav.earn} /> : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -145,10 +145,10 @@ export function HelpScreen({ onBack, openChat, back = 'Explore' }: { onBack: () 
   const [reporting, setReporting] = useState(false);
   const run = async (which: 'ask' | 'ticket' | 'chat', fn: () => Promise<void>) => { setBusy(which); setError(null); try { await fn(); } catch (e) { setError(e instanceof ApiError ? e.message : 'That didn’t work. Try again.'); } finally { setBusy(null); } };
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="help-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="help-screen">
       <LineArt name="lantern" height={230} style={{ right: -10, top: 150, bottom: undefined }} />
       <Header back={back} onBack={onBack} title="Help" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
         {notice ? <ErrorBanner tone="success">{notice}</ErrorBanner> : null}
         <Card testID="ask-support">
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Image source={BRAND.jack} style={{ width: 28, height: 28 }} resizeMode="contain" /><Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 17, color: t.ink }}>What’s going wrong?</Text></View>
@@ -190,7 +190,7 @@ export function HelpScreen({ onBack, openChat, back = 'Explore' }: { onBack: () 
         <Text style={{ textAlign: 'center', fontSize: 12, color: t['ink-soft'] }}>YaysApp for {Platform.OS === 'ios' ? 'iPhone' : 'Android'} · version {config.appVersion}</Text>
       </ScrollView>
       {reporting ? <ProblemSheet onClose={() => setReporting(false)} onSent={() => { setReporting(false); setNotice('Thanks. We got your report and will look into it.'); }} /> : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 

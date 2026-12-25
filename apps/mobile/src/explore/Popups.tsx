@@ -9,14 +9,16 @@ import { Banner as ErrorBanner, OvalButton, TextLink } from '../ui/kit';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { BRAND, CheckinWeek, TaskList, errText, fmtPoints, timeLeft } from './common';
+import { Scrim, sheetColumn } from '../ui/wide';
 
 /** A pop-up card over the dimmed app, from the bottom (p17, p25, p26). */
 function PopCard({ onClose, children, testID }: { onClose: () => void; children: React.ReactNode; testID?: string }) {
   const t = useTheme();
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Later" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.ground, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden', maxHeight: '90%' }} testID={testID}>
+      <Scrim onPress={onClose} dim={0.45} />
+      <Pressable accessibilityLabel="Later" style={{ flex: 1 }} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden', maxHeight: '90%' }} testID={testID}>
         <ScrollView bounces={false}>{children}</ScrollView>
       </SafeAreaView>
     </Modal>

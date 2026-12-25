@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Share, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { REFERRAL_POINTS, type MeProfile, type PointsEntry } from '@yays/shared';
 import { api } from '../lib/api';
@@ -13,6 +12,7 @@ import { Card, Chip, Header, State, Tag } from '../circles/common';
 import { CheckinPopup } from './Popups';
 import { BRAND, Bar, CheckinWeek, IconOval, Stat, TaskList, errText, fmtPoints, useLoad } from './common';
 import type { IconName } from '../ui/Icon';
+import { PageArea, column } from '../ui/wide';
 
 export const inviteLink = (code: string) => `${config.webUrl}/sign-in?ref=${encodeURIComponent(code)}`;
 
@@ -29,10 +29,10 @@ export function EarnScreen({ me, onBack, nav }: { me: MeProfile; onBack: () => v
   const all = () => Promise.all([points.reload(), checkin.reload(), today.reload(), bonuses.reload(), refs.reload()]);
   const p = points.data, c = checkin.data, d = today.data, r = refs.data;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="earn-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="earn-screen">
       <LineArt name="coins" height={280} style={{ right: -40, bottom: -20 }} />
       <Header back="Explore" onBack={onBack} title="Earn" right={<OvalButton icon="clock" label="History" size="sm" variant="ghost" onPress={nav.history} />} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void all().finally(() => setRefreshing(false)); }} />}>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void all().finally(() => setRefreshing(false)); }} />}>
         {points.error || checkin.error ? <ErrorBanner>{points.error ?? checkin.error}</ErrorBanner> : null}
         <View style={{ borderRadius: 26, padding: 20, gap: 2, backgroundColor: t.ember, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', width: 220, height: 200, borderRadius: 200, top: -100, right: -60, backgroundColor: t['ember-light'], opacity: 0.5 }} />
@@ -82,7 +82,7 @@ export function EarnScreen({ me, onBack, nav }: { me: MeProfile; onBack: () => v
         </Card>
       </ScrollView>
       {popup && c ? <CheckinPopup first={me.displayName.split(/\s+/)[0] ?? ''} status={c} onClose={() => { setPopup(false); void all(); }} /> : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -109,10 +109,10 @@ export function HistoryScreen({ onBack }: { onBack: () => void }) {
   const groups: Array<[string, PointsEntry[]]> = [];
   for (const i of items) { const g = dayGroup(i.at); const last = groups[groups.length - 1]; if (last && last[0] === g) last[1].push(i); else groups.push([g, [i]]); }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="history-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="history-screen">
       <LineArt name="trader" height={300} style={{ right: -40, bottom: 10 }} />
       <Header back="Earn" onBack={onBack} title="BTCY token history" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 10 }}>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Filter BTCY token history">
           {FILTERS.map(([f, label]) => <Chip key={f} label={label} on={filter === f} onPress={() => { setFilter(f); setMore([]); setNext(null); }} />)}
         </View>
@@ -139,7 +139,7 @@ export function HistoryScreen({ onBack }: { onBack: () => void }) {
         {cursor ? <View style={{ alignItems: 'center' }}><OvalButton icon="chevron-down" label="Show more" size="sm" variant="soft" onPress={() => void loadMore()} /></View> : null}
         <Text style={{ marginHorizontal: 8, fontSize: 12, lineHeight: 17, color: t['ink-soft'] }}>BTCY tokens from invites shows as pending until your friend verifies their number and sends a first message.</Text>
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -158,10 +158,10 @@ export function InviteScreen({ onBack }: { onBack: () => void }) {
   const whatsapp = () => void Linking.openURL(`whatsapp://send?text=${encodeURIComponent(message)}`).catch(share);
   const sms = () => void Linking.openURL(`sms:?&body=${encodeURIComponent(message)}`).catch(share);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="invite-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="invite-screen">
       <LineArt name="hype" height={200} style={{ left: -40, right: undefined, bottom: 10 }} />
       <Header back="Earn" onBack={onBack} title="Invite friends" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }}>
         {r.error ? <ErrorBanner>{r.error}</ErrorBanner> : null}
         <Card style={{ alignItems: 'center', padding: 18, gap: 12 }}>
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink, textAlign: 'center' }}>Get {REFERRAL_POINTS} BTCY for each friend</Text>
@@ -188,6 +188,6 @@ export function InviteScreen({ onBack }: { onBack: () => void }) {
           ))}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </PageArea>
   );
 }

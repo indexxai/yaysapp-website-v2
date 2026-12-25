@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, type SocialLink } from '@yays/shared';
 import { font, useTheme } from '../lib/theme';
 import { Icon, type IconName } from '../ui/Icon';
@@ -9,6 +8,7 @@ import { Oval } from '../ui/Oval';
 import { Banner } from '../ui/kit';
 import { Text } from '../ui/Text';
 import { Header } from '../circles/common';
+import { PageArea, column } from '../ui/wide';
 
 export const errText = (e: unknown, f = 'Could not save. Try again.') => (e instanceof ApiError ? e.message : f);
 
@@ -16,11 +16,11 @@ export const errText = (e: unknown, f = 'Could not save. Try again.') => (e inst
 export function SettingsPage({ title, back = 'Me', onBack, art, testID, children }: { title: string; back?: string; onBack: () => void; art: ArtName; testID?: string; children: ReactNode }) {
   const t = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID={testID} edges={['top', 'left', 'right']}>
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID={testID} edges={['top', 'left', 'right']}>
       <LineArt name={art} height={260} style={{ right: -30, top: 40 }} />
       <Header back={back} onBack={onBack} title={title} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-    </SafeAreaView>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+    </PageArea>
   );
 }
 

@@ -1,12 +1,12 @@
 import React, { type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError, CIRCLE_CATEGORY_LABEL, type CircleAuthor, type CircleCard, type CircleEventMini, type CircleView, type SchemeMatch } from '@yays/shared';
 import { font, useTheme, type Theme } from '../lib/theme';
 import { Icon, type IconName } from '../ui/Icon';
 import { OvalButton } from '../ui/kit';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
+import { PageArea, Scrim, column, sheetColumn } from '../ui/wide';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pieces shared by the Circles screens: the circle's mark, tags, notes, empty states, event dates, sheets.
@@ -143,14 +143,15 @@ export function Sheet({ title, lead, onClose, children, testID }: { title: strin
     <Modal transparent visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       {/* The sheet rides up with the keyboard, so the field being typed in stays visible (PIN, social links). */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' }} testID={testID}>
-        <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+      <Scrim onPress={onClose} />
+      <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      <PageArea edges={['bottom']} style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' }} testID={testID}>
+        <ScrollView contentContainerStyle={{ ...column, padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink }}>{title}</Text>
           {lead ? <Text style={{ color: t['ink-soft'], fontSize: 14, lineHeight: 20 }}>{lead}</Text> : null}
           {children}
         </ScrollView>
-      </SafeAreaView>
+      </PageArea>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -232,7 +233,7 @@ export const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { fontFamily: font.display, fontWeight: '700', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 999 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
+  header: { ...column, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 14 },
   date: { width: 52, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },

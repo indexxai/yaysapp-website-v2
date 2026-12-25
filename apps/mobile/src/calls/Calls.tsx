@@ -12,6 +12,7 @@ import { Oval } from '../ui/Oval';
 import { Avatar, Banner } from '../ui/kit';
 import { Text } from '../ui/Text';
 import { askPermissions, CallSession } from './session';
+import { Scrim, sheetColumn } from '../ui/wide';
 
 const errText = (e: unknown, f: string) => (e instanceof ApiError ? e.message : f);
 /** Calls look the same in light and dark mode: a dark room, like the phone's own call screen. */
@@ -420,8 +421,9 @@ function AddPeople({ call, onClose }: { call: CallView; onClose: () => void }) {
   const ring = (id: string) => { void api().then((c) => c.inviteToCall(call.id, [id])).then((v) => engine.onCall(v)).catch((e) => setError(errText(e, 'Could not ring them.'))); };
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} testID="add-people" style={{ backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, gap: 8, maxHeight: '70%' }}>
+      <Scrim onPress={onClose} dim={0.4} />
+      <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} testID="add-people" style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, gap: 8, maxHeight: '70%' }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 18, color: t.ink, paddingHorizontal: 4 }}>Add people</Text>
         {error ? <Banner>{error}</Banner> : null}
         <ScrollView>

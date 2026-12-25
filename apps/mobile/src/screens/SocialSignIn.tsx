@@ -10,6 +10,7 @@ import { Oval } from '../ui/Oval';
 import { Banner, Field, OvalButton } from '../ui/kit';
 import { Text } from '../ui/Text';
 import { Screen } from './Screen';
+import { Scrim, sheetColumn } from '../ui/wide';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Sign in with Google or Facebook, under the phone form ("or"). Google: Google's own sign-in sheet gives an ID
@@ -128,8 +129,9 @@ function DevGoogle({ onClose, onToken }: { onClose: () => void; onToken: (t: str
   const ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   return (
     <Modal transparent visible animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <SafeAreaView edges={['bottom']} testID="dev-google" style={{ backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 14 }}>
+      <Scrim onPress={onClose} />
+      <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      <SafeAreaView edges={['bottom']} testID="dev-google" style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 14 }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink }}>Google (development)</Text>
         <Text style={{ color: t['ink-soft'], fontSize: 14, lineHeight: 20 }}>This build has no Google client ids yet, so this stands in for Google’s sign-in. It only works with a development API.</Text>
         <Field label="Google email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} placeholder="you@gmail.com" />

@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Pressable, ScrollView, Share, View, type TextInput as RNTextInput } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import ImagePicker from 'react-native-image-crop-picker';
 import {
   CIRCLE_LIMITS, POST_REPORT_LABEL, POST_REPORT_REASONS, moneySchemeMatches,
@@ -15,6 +14,7 @@ import { LineArt } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text, TextInput } from '../ui/Text';
 import { AuthorTag, Card, Header, Marked, MenuRow, Note, Sheet, State, Tag, ago, dateShort, errText, isMember, offline } from './common';
+import { PageArea, column } from '../ui/wide';
 
 /* ------------------------------------------------------------------ photos */
 
@@ -247,15 +247,15 @@ export function ComposeScreen({ circleId, me, onBack, onPosted, onEvent }: { cir
   const addPhotos = async () => { try { const got = await pickPhotos(CIRCLE_LIMITS.photos - photos.length); setPhotos([...photos, ...got].slice(0, CIRCLE_LIMITS.photos)); } catch { setError('Could not open your photos. Allow access in Settings.'); } };
   const left = CIRCLE_LIMITS.post - text.length;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="compose-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="compose-screen">
       <LineArt name="snap" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 }}>
+        <View style={{ ...column, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 }}>
           <OvalButton icon="close" label="Cancel" size="sm" variant="secondary" onPress={onBack} />
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink, marginBottom: 20 }}>New post</Text>
           <OvalButton icon="send" label="Post" size="sm" loading={busy} disabled={!text.trim() && !photos.length} onPress={() => void send('normal')} />
         </View>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar name={me.displayName} photoUrl={me.photoUrl} size={40} />
             <View><Text style={{ fontWeight: '700', color: t.ink }}>{me.displayName}</Text><Text style={{ fontSize: 12, color: t['ink-soft'] }}>{c?.name ?? ' '}</Text></View>
@@ -298,7 +298,7 @@ export function ComposeScreen({ circleId, me, onBack, onPosted, onEvent }: { cir
           <Text style={{ fontSize: 12, color: t['ink-soft'], textAlign: 'center' }}>If you send it, the owners decide. Repeated scam posts get people removed.</Text>
         </Sheet>
       ) : null}
-    </SafeAreaView>
+    </PageArea>
   );
 }
 
@@ -360,7 +360,8 @@ export function CommentBox({ me, replyTo, onCancelReply, onSend, disabled, place
   if (disabled) return <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', padding: 14, backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}><Icon name="volume-off" size={16} color={t['ink-soft']} /><Text style={{ flex: 1, color: t['ink-soft'], fontSize: 13 }}>{disabled}</Text></View>;
   const send = async () => { setBusy(true); setError(null); try { await onSend(text.trim()); setText(''); } catch (e) { setError(errText(e)); } finally { setBusy(false); } };
   return (
-    <View style={{ gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6, backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}>
+    <View style={{ backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}>
+      <View style={{ ...column, gap: 8, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 6 }}>
       {error ? <Banner>{error}</Banner> : null}
       {replyTo ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingHorizontal: 6 }}><Text style={{ flex: 1, fontSize: 13, color: t['ink-soft'] }}>Replying to {replyTo.author.displayName}</Text><TextLink label="Cancel" onPress={onCancelReply} /></View> : null}
       {marks.length ? <Note icon="alert-triangle" tone="danger">Take out “{marks.map((m) => m.text).join('”, “')}”. Circles don’t allow promising profits or asking for money.</Note> : null}
@@ -369,6 +370,7 @@ export function CommentBox({ me, replyTo, onCancelReply, onSend, disabled, place
         <TextInput accessibilityLabel={placeholder} placeholder={placeholder} placeholderTextColor={t['ink-faint']} value={text} maxLength={CIRCLE_LIMITS.comment} multiline onChangeText={setText}
           style={{ flex: 1, minHeight: 44, maxHeight: 120, marginBottom: 22, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, backgroundColor: t.surface, color: t.ink, fontSize: 15 }} />
         <OvalButton icon="send" label="Send" size="sm" loading={busy} disabled={!text.trim() || marks.length > 0} onPress={() => void send()} />
+      </View>
       </View>
     </View>
   );
@@ -394,7 +396,7 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
   useEffect(() => { void load(); }, [load]);
   const member = c ? isMember(c) : false;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="post-screen">
+    <PageArea style={{ flex: 1, backgroundColor: t.surface }} testID="post-screen">
       <LineArt name="reader" height={240} style={{ left: -36, right: undefined, bottom: 96 }} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Feed" onBack={onBack} title="Post" />
@@ -403,7 +405,7 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
           : !p || !c ? <ActivityIndicator style={{ marginTop: 40 }} color={t.ember} />
           : (
             <>
-              <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+              <ScrollView contentContainerStyle={{ ...column, padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
                 <PostCard p={p} c={c} full onChange={setP} onGone={() => setGone(true)} />
                 <Card testID="comments">
                   {comments.length ? <Thread comments={comments} c={c} canAnswer={c.access === 'admin'} readOnly={!member || !!c.muted} onReply={setReplyTo} onChanged={() => void load()} />
@@ -419,6 +421,6 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
             </>
           )}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </PageArea>
   );
 }
