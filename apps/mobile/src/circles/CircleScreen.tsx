@@ -13,6 +13,7 @@ import { Text } from '../ui/Text';
 import { EventRow, EventsTab } from './Events';
 import { PostCard } from './Posts';
 import { Banner, Card, Chip, CircleMark, CircleTags, Note, Sheet, State, Tag, dateShort, errText, isMember, plural } from './common';
+import { column } from '../ui/wide';
 
 type TabKey = 'feed' | 'events' | 'chats' | 'members' | 'review' | 'about';
 export interface OneCircleNav {
@@ -64,7 +65,7 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
           <Banner>
             <SafeAreaView edges={['top']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Circles" size="sm" variant="secondary" onPress={nav.back} /></View></SafeAreaView>
           </Banner>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, marginTop: -30 }}>
+          <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 16, marginTop: -30 }}>
             <CircleMark c={c} size={72} onBanner />
             <View style={{ flex: 1, paddingTop: 36, gap: 4 }}>
               <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, lineHeight: 25, color: t.ink }}>{c.name}</Text>
@@ -72,8 +73,8 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
             </View>
             {c.access === 'visitor' && c.visibility === 'public' ? <View style={{ paddingTop: 34 }}><OvalButton icon="plus" label="Join" loading={busy} onPress={() => void join()} testID="join-circle" /></View> : null}
           </View>
-          {c.lookalike ? <View style={{ paddingHorizontal: 12, paddingTop: 10 }}><Note icon="alert-triangle" tone="danger" testID="lookalike">This circle isn’t run by the team its name suggests. Only circles YaysApp has checked get the Official badge. Staff never ask you to send money.</Note></View> : null}
-          {error ? <View style={{ paddingHorizontal: 12, paddingTop: 10 }}><ErrorBanner>{error}</ErrorBanner></View> : null}
+          {c.lookalike ? <View style={{ ...column, paddingHorizontal: 12, paddingTop: 10 }}><Note icon="alert-triangle" tone="danger" testID="lookalike">This circle isn’t run by the team its name suggests. Only circles YaysApp has checked get the Official badge. Staff never ask you to send money.</Note></View> : null}
+          {error ? <View style={{ ...column, paddingHorizontal: 12, paddingTop: 10 }}><ErrorBanner>{error}</ErrorBanner></View> : null}
         </View>
         {c.canRead ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ backgroundColor: t.surface, borderBottomWidth: 1, borderBottomColor: t.line, marginTop: 10 }} contentContainerStyle={{ gap: 22, paddingHorizontal: 16 }} accessibilityRole="tablist">
@@ -84,7 +85,7 @@ export function CircleScreen({ id, me, tab: tab0, nav }: { id: string; me: MePro
             ))}
           </ScrollView>
         ) : null}
-        <View style={{ padding: 12, gap: 10 }}>
+        <View style={{ ...column, padding: 12, gap: 10 }}>
           {!c.canRead ? <PrivateGate c={c} onChange={setC} /> : (
             <>
               {tab === 'feed' ? <FeedTab key={fresh} c={c} me={me} nav={nav} onReload={() => void load()} /> : null}

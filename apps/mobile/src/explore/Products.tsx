@@ -10,6 +10,7 @@ import { LineArt } from '../ui/LineArt';
 import { Text } from '../ui/Text';
 import { Card, Chip, Header, Note, Tag } from '../circles/common';
 import { BRAND, IconOval, IndexxSignIn, Logo, PRODUCTS, Stat, money, num, openSite, shortDate, timeLeft, useLoad } from './common';
+import { column } from '../ui/wide';
 
 /** "5h 12m" from seconds. */
 const left = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
@@ -33,7 +34,7 @@ export function BtcyScreen({ me, onBack, invite }: { me: MeProfile; onBack: () =
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="btcy-screen">
       <LineArt name="trader" height={300} style={{ right: -40, bottom: 10 }} />
       <Header back="Explore" onBack={onBack} title="BTCY" right={<OvalButton icon="external" label="Open app" size="sm" variant="soft" onPress={() => openSite(site)} />} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
         {v.error ? <ErrorBanner>{v.error}</ErrorBanner> : null}
         {!v.data && !v.error ? <ActivityIndicator color={t.ember} /> : null}
         {v.data && !v.data.linked && ix.data ? <IndexxSignIn email={ix.data.email ?? me.email ?? null} ended={!!ix.data.email} sub="See your mining, Nuggets, team and boost here. BTCY bonus tasks count toward BTCY tokens." onDone={(s) => { ix.setData(s); void v.reload(); }} /> : null}
@@ -109,7 +110,7 @@ export function ProductsScreen({ me, tab: tab0, onBack }: { me: MeProfile; tab?:
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="products-screen">
       <LineArt name="explorer" height={300} />
       <Header back="Explore" onBack={onBack} title="Products" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Products">
           {TABS.map((x) => <Chip key={x.id} label={x.name} on={x.id === tab} onPress={() => setTab(x.id)} />)}
         </ScrollView>

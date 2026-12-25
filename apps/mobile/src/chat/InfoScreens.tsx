@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MAX_GROUP_ABOUT, MAX_GROUP_NAME, type ChatOverview, type ConversationSummary, type GroupInfo, type PublicProfile, type ReportReason } from '@yays/shared';
 import { api } from '../lib/api';
 import { useChatState, useEngine } from '../lib/chat';
@@ -13,6 +12,7 @@ import { LineArt } from '../ui/LineArt';
 import { Text } from '../ui/Text';
 import { errText } from './messages';
 import { UserSocials } from '../settings/Socials';
+import { HeaderPage, column } from '../ui/wide';
 
 const H1 = { fontFamily: 'Outfit', fontSize: 30, lineHeight: 36, fontWeight: '800' as const };
 
@@ -25,7 +25,7 @@ function useContacts(exclude: string[] = []) {
 function PeoplePicker({ people, picked, toggle }: { people: PublicProfile[]; picked: string[]; toggle: (id: string) => void }) {
   const t = useTheme();
   return (
-    <FlatList data={people} keyExtractor={(p) => p.id} style={{ flex: 1 }}
+    <FlatList data={people} keyExtractor={(p) => p.id} style={{ flex: 1 }} contentContainerStyle={column}
       ListEmptyComponent={<Text style={{ padding: 20, color: t['ink-soft'], textAlign: 'center' }}>Start a chat with someone first, then you can add them here.</Text>}
       renderItem={({ item }) => {
         const on = picked.includes(item.id);
@@ -58,9 +58,9 @@ export function NewGroupScreen({ onCreated }: { onCreated: (id: string) => void 
     catch (e) { setError(errText(e, 'Could not create the group.')); setBusy(false); }
   };
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <HeaderPage>
       <LineArt name="hype" place="center" />
-      <View style={{ paddingHorizontal: 20, gap: 12 }}>
+      <View style={{ ...column, paddingHorizontal: 20, gap: 12 }}>
         <Text accessibilityRole="header" style={[H1, { color: t.ink }]}>New group</Text>
         {error ? <Banner>{error}</Banner> : null}
         <Field label="Group name" value={name} onChangeText={setName} maxLength={MAX_GROUP_NAME} placeholder="Weekend trip" />
@@ -70,7 +70,7 @@ export function NewGroupScreen({ onCreated }: { onCreated: (id: string) => void 
       <View style={{ padding: 16, alignItems: 'center', borderTopWidth: 1, borderTopColor: t.line }}>
         <OvalButton icon="check" label="Create group" loading={busy} disabled={!name.trim() || !picked.length} onPress={() => void create()} />
       </View>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 
@@ -88,9 +88,9 @@ export function AddMembersScreen({ id, onDone }: { id: string; onDone: () => voi
     try { await engine.addMembers(id, picked); onDone(); } catch (e) { setError(errText(e, 'Could not add them.')); setBusy(false); }
   };
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <HeaderPage>
       <LineArt name="explorer" place="center" />
-      <View style={{ paddingHorizontal: 20, gap: 12 }}>
+      <View style={{ ...column, paddingHorizontal: 20, gap: 12 }}>
         <Text accessibilityRole="header" style={[H1, { color: t.ink }]}>Add members</Text>
         {error ? <Banner>{error}</Banner> : null}
       </View>
@@ -98,7 +98,7 @@ export function AddMembersScreen({ id, onDone }: { id: string; onDone: () => voi
       <View style={{ padding: 16, alignItems: 'center', borderTopWidth: 1, borderTopColor: t.line }}>
         <OvalButton icon="person-add" label="Add" loading={busy} disabled={!picked.length} onPress={() => void add()} />
       </View>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 
@@ -195,9 +195,9 @@ export function ChatInfoScreen({ id, openChat, openAddMembers, onLeft }: { id: s
   if (!group) {
     const p = c.peer!;
     return (
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }} testID="contact-info">
+      <HeaderPage testID="contact-info">
       <LineArt name="selfie" place="center" />
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+        <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 16 }}>
           <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
             <Avatar name={p.displayName} photoUrl={p.photoUrl} size={96} />
             <Text accessibilityRole="header" style={{ fontFamily: 'Outfit', fontWeight: '800', fontSize: 24, color: t.ink }}>{p.displayName}</Text>
@@ -228,7 +228,7 @@ export function ChatInfoScreen({ id, openChat, openAddMembers, onLeft }: { id: s
             <Row icon="trash" label="Delete chat" danger onPress={() => confirm('Delete this chat?', 'It will be removed from your chats on all your devices.', 'Delete', () => void run(() => engine.deleteChat(id), undefined, onLeft))} />
           </Card>
         </ScrollView>
-      </SafeAreaView>
+      </HeaderPage>
     );
   }
 
@@ -250,9 +250,9 @@ export function ChatInfoScreen({ id, openChat, openAddMembers, onLeft }: { id: s
     ]);
   };
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }} testID="group-info">
+    <HeaderPage testID="group-info">
       <LineArt name="hype" place="center" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
           <Avatar name={c.group?.name ?? 'Group'} photoUrl={c.group?.photoUrl} size={96} />
           <Text accessibilityRole="header" style={{ fontFamily: 'Outfit', fontWeight: '800', fontSize: 24, color: t.ink, textAlign: 'center' }}>{c.group?.name}</Text>
@@ -294,7 +294,7 @@ export function ChatInfoScreen({ id, openChat, openAddMembers, onLeft }: { id: s
             : <Row icon="trash" label="Delete group" danger onPress={() => confirm('Delete this group?', 'It and its messages will be removed from your chats.', 'Delete', () => void run(() => engine.deleteGroup(id), undefined, onLeft))} />}
         </Card>
       </ScrollView>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 

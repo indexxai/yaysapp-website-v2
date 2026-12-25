@@ -9,6 +9,7 @@ import { Oval } from '../ui/Oval';
 import { Banner } from '../ui/kit';
 import { Text } from '../ui/Text';
 import { Header } from '../circles/common';
+import { column } from '../ui/wide';
 
 export const errText = (e: unknown, f = 'Could not save. Try again.') => (e instanceof ApiError ? e.message : f);
 
@@ -19,7 +20,7 @@ export function SettingsPage({ title, back = 'Me', onBack, art, testID, children
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID={testID} edges={['top', 'left', 'right']}>
       <LineArt name={art} height={260} style={{ right: -30, top: 40 }} />
       <Header back={back} onBack={onBack} title={title} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 40, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
     </SafeAreaView>
   );
 }

@@ -9,6 +9,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { Avatar, Banner } from '../ui/kit';
 import { Text, TextInput } from '../ui/Text';
 import { errText } from './messages';
+import { HeaderPage, Scrim, column, sheetColumn } from '../ui/wide';
 
 export type ListFilter = 'all' | 'unread' | 'groups';
 export const hasUnread = (c: ConversationSummary) => c.unread > 0 || c.markedUnread;
@@ -20,7 +21,7 @@ export function FilterTabs({ value, onChange, unread }: { value: ListFilter; onC
   const t = useTheme();
   const tabs: Array<[ListFilter, string]> = [['all', 'All'], ['unread', 'Unread'], ['groups', 'Groups']];
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+    <View accessibilityRole="tablist" style={{ ...column, flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
       {tabs.map(([f, label]) => {
         const on = value === f;
         return (
@@ -65,8 +66,9 @@ export function ChatActionsSheet({ c, onClose, onNotice }: { c: ConversationSumm
   ];
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close menu" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <View testID="chat-actions" style={{ backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 14, paddingHorizontal: 8, paddingBottom: Math.max(insets.bottom, 16) }}>
+      <Scrim onPress={onClose} />
+      <Pressable accessibilityLabel="Close menu" style={{ flex: 1 }} onPress={onClose} />
+      <View testID="chat-actions" style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 14, paddingHorizontal: 8, paddingBottom: Math.max(insets.bottom, 16) }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingBottom: 10 }}>
           <Avatar name={chatName(c)} photoUrl={c.kind === 'group' ? c.group?.photoUrl : c.peer?.photoUrl} size={40} />
           <Text style={{ fontFamily: 'Outfit', fontWeight: '800', fontSize: 17, color: t.ink, flex: 1 }} numberOfLines={1}>{chatName(c)}</Text>
@@ -112,8 +114,8 @@ export function SearchScreen({ openChat }: { openChat: (id: string) => void }) {
     { title: 'Messages', data: [...r.messages, ...r.files].map((h) => ({ key: `m${h.message.id}`, title: h.chat.name, sub: `${h.senderName}: ${messagePreview(h.message)}`, when: listTime(h.message.createdAt), photo: h.chat.photoUrl, onPress: () => openChat(h.chat.id), testID: 'search-message' })) },
   ].filter((x) => x.data.length) : [];
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
-      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+    <HeaderPage>
+      <View style={{ ...column, paddingHorizontal: 16, paddingBottom: 8 }}>
         <View style={[styles.search, { backgroundColor: t.surface }]}>
           <Icon name="search" size={18} color={t['ink-soft']} />
           <TextInput autoFocus accessibilityLabel="Search" placeholder="Search chats, people and messages" placeholderTextColor={t['ink-faint']} value={q} onChangeText={setQ}
@@ -122,7 +124,7 @@ export function SearchScreen({ openChat }: { openChat: (id: string) => void }) {
         </View>
       </View>
       {error ? <View style={{ paddingHorizontal: 16 }}><Banner>{error}</Banner></View> : null}
-      <SectionList sections={sections} keyExtractor={(h) => h.key} keyboardShouldPersistTaps="handled"
+      <SectionList contentContainerStyle={column} sections={sections} keyExtractor={(h) => h.key} keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => <Text style={{ fontFamily: 'Outfit', fontWeight: '800', fontSize: 13, color: t['ink-soft'], paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, backgroundColor: t.ground }}>{section.title.toUpperCase()}</Text>}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}${item.sub ? `, ${item.sub}` : ''}`} testID={item.testID} onPress={item.onPress} style={styles.row}>
@@ -136,7 +138,7 @@ export function SearchScreen({ openChat }: { openChat: (id: string) => void }) {
         )}
         ListEmptyComponent={q.trim().length >= 2 && r && !busy ? <Text style={{ textAlign: 'center', margin: 32, color: t['ink-soft'] }}>Nothing found for “{q.trim()}”.</Text>
           : q.trim().length < 2 ? <Text style={{ textAlign: 'center', margin: 32, color: t['ink-soft'] }}>Type at least 2 letters.</Text> : null} />
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 

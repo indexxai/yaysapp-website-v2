@@ -6,6 +6,7 @@ import { useTheme } from '../lib/theme';
 import { Icon, type IconName } from './Icon';
 import { Oval } from './Oval';
 import { Text } from './Text';
+import { column } from './wide';
 
 export type TabName = 'Chats' | 'Calls' | 'Circles' | 'Explore' | 'Me';
 export const TABS: Array<{ name: TabName; icon: IconName }> = [
@@ -17,7 +18,8 @@ export function TabBar({ state, navigation, badges }: BottomTabBarProps & { badg
   const t = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.ground, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: t.ground, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 10), paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={styles.row}>
       {state.routes.map((r, i) => {
         const tab = TABS.find((x) => x.name === r.name)!;
         const on = state.index === i;
@@ -39,12 +41,14 @@ export function TabBar({ state, navigation, badges }: BottomTabBarProps & { badg
           </Pressable>
         );
       })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', paddingTop: 8, paddingHorizontal: 4, borderTopWidth: 1 },
+  bar: { paddingTop: 8, borderTopWidth: 1 },
+  row: { ...column, flexDirection: 'row', paddingHorizontal: 4 },
   tab: { flex: 1, alignItems: 'center', gap: 4 },
   label: { fontFamily: 'Outfit', fontWeight: '700', fontSize: 11, lineHeight: 14 },
   badge: { position: 'absolute', top: -6, left: '50%', marginLeft: 8, minWidth: 22, height: 20, paddingHorizontal: 6, borderRadius: 999, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

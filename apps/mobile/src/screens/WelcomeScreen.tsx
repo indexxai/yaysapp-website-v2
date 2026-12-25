@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, useTheme } from '../lib/theme';
 import { OvalButton } from '../ui/kit';
 import { Oval } from '../ui/Oval';
+import { useWide } from '../ui/wide';
 
 const ART = require('../../assets/brand/hero-cards.png');
 const DOODLES = require('../../assets/brand/hero-doodles.png');
@@ -16,6 +17,7 @@ const WORDMARK = { light: require('../../assets/brand/wordmark.png'), dark: requ
  */
 export function WelcomeScreen({ onStart }: { onStart: () => void }) {
   const t = useTheme();
+  const centre = useWide() && ({ textAlign: 'center' } as const);
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: t.ground }]}>
       <View style={styles.top}>
@@ -31,8 +33,8 @@ export function WelcomeScreen({ onStart }: { onStart: () => void }) {
       </View>
 
       <View style={styles.copy}>
-        <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>Chat. Earn. Together.</Text>
-        <Text style={[styles.lead, { color: t['ink-soft'] }]}>Messages, calls and communities. Used YaysApp before? Your chats come with you.</Text>
+        <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }, centre]}>Chat. Earn. Together.</Text>
+        <Text style={[styles.lead, { color: t['ink-soft'] }, centre]}>Messages, calls and communities. Used YaysApp before? Your chats come with you.</Text>
         <View style={styles.cta}><OvalButton icon="arrow-right" label="Get started" size="xl" onPress={onStart} testID="get-started" /></View>
       </View>
     </SafeAreaView>

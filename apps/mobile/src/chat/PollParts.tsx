@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { POLL_LIMITS, type ConversationSummary, type ThreadItem } from '@yays/shared';
 import { useEngine } from '../lib/chat';
 import { useTheme } from '../lib/theme';
@@ -9,6 +8,7 @@ import { Banner, Field, OvalButton } from '../ui/kit';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { errText } from './messages';
+import { HeaderPage, column } from '../ui/wide';
 
 /** A poll in the chat: tap an answer to vote (again to take it back); bars show how people voted. */
 export function PollCard({ m, c }: { m: ThreadItem; c: ConversationSummary }) {
@@ -82,8 +82,8 @@ export function NewPollScreen({ conversationId, onDone }: { conversationId: stri
     </View>
   );
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+    <HeaderPage>
+      <ScrollView contentContainerStyle={{ ...column, padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={styles.h1(t.ink)}>New poll</Text>
         {error ? <Banner>{error}</Banner> : null}
         <Field label="Question" value={question} onChangeText={setQuestion} maxLength={POLL_LIMITS.question} placeholder="Where shall we eat?" />
@@ -106,7 +106,7 @@ export function NewPollScreen({ conversationId, onDone }: { conversationId: stri
         </View>
         <View style={{ alignItems: 'center' }}><OvalButton icon="send" label="Send poll" loading={busy} disabled={!ready} onPress={() => void create()} /></View>
       </ScrollView>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 

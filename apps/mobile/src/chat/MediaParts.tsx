@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { phoneFile, VOICE_MIME } from './media';
+import { Scrim, sheetColumn } from '../ui/wide';
 
 /** A photo, video or voice note that didn't load: its link may have run out (1–2 hours), so ask for a new one. */
 function useLinkRetry(m: ThreadItem) {
@@ -184,8 +185,9 @@ export function AttachSheet({ open, poll, onClose, onPick }: { open: boolean; po
   };
   return (
     <Modal transparent animationType="slide" visible={shown} onRequestClose={onClose} onDismiss={dismissed} statusBarTranslucent>
-      <Pressable accessibilityLabel="Close" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <View testID="attach-sheet" style={{ backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 18), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: 16 }}>
+      <Scrim onPress={onClose} />
+      <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={onClose} />
+      <View testID="attach-sheet" style={{ ...sheetColumn, backgroundColor: t.ground, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 18, paddingBottom: Math.max(insets.bottom, 18), flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: 16 }}>
         {items.map(([icon, label, what]) => (
           <Pressable key={what} accessibilityRole="button" accessibilityLabel={label} onPress={() => choose(what)} style={{ alignItems: 'center', gap: 8, width: 84 }}>
             <Oval width={56} fill={t['ember-wash']}><Icon name={icon} size={24} color={t['ember-ink']} /></Oval>

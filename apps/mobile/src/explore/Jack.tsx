@@ -13,6 +13,7 @@ import { Text, TextInput } from '../ui/Text';
 import { Chip, MenuRow, Sheet } from '../circles/common';
 import { Markdown } from './Markdown';
 import { BRAND, Bar, errText, timeLeft } from './common';
+import { column } from '../ui/wide';
 
 const MODES: Array<{ id: AiMode; label: string; icon: IconName; hint: string }> = [
   { id: 'chat', label: 'Chat', icon: 'chat', hint: 'Ask Jack anything…' },
@@ -100,7 +101,7 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
         </View>
       ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: 12, gap: 10, flexGrow: 1 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" testID="ai-thread">
+        <ScrollView ref={scroll} contentContainerStyle={{ ...column, padding: 12, gap: 10, flexGrow: 1 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled" testID="ai-thread">
           {!chat && !pending ? (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 20 }} testID="ai-hello">
               <Image source={BRAND.jackBunny} style={{ width: 150, height: 150 }} resizeMode="contain" />
@@ -139,7 +140,7 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
             </View>
           ) : (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Kind of answer">
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={column} contentContainerStyle={{ gap: 8, paddingHorizontal: 12, paddingTop: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Kind of answer">
                 {MODES.map((x) => <Chip key={x.id} icon={x.icon} label={x.label} on={mode === x.id && !editing} onPress={() => { setMode(x.id); setEditing(null); }} />)}
               </ScrollView>
               {editing ? (
@@ -149,7 +150,7 @@ export function JackScreen({ me, onBack, openChat }: { me: MeProfile; onBack: ()
                   <Pressable accessibilityRole="button" accessibilityLabel="Stop changing this picture" onPress={() => setEditing(null)} hitSlop={8}><Icon name="close" size={16} color={t['ink-soft']} /></Pressable>
                 </View>
               ) : null}
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8 }}>
+              <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 10, paddingTop: 8 }}>
                 <TextInput ref={input} accessibilityLabel="Message Jack" multiline value={text} maxLength={AI_MAX_INPUT} onChangeText={setText}
                   placeholder={editing ? 'Describe the change, like “more orange”…' : MODES.find((x) => x.id === mode)!.hint} placeholderTextColor={t['ink-faint']}
                   style={{ flex: 1, minHeight: 44, maxHeight: 140, marginBottom: 22, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, borderRadius: 22, backgroundColor: t.surface, color: t.ink, fontSize: 15 }} />

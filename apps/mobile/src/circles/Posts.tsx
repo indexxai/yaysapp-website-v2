@@ -15,6 +15,7 @@ import { LineArt } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text, TextInput } from '../ui/Text';
 import { AuthorTag, Card, Header, Marked, MenuRow, Note, Sheet, State, Tag, ago, dateShort, errText, isMember, offline } from './common';
+import { column } from '../ui/wide';
 
 /* ------------------------------------------------------------------ photos */
 
@@ -250,12 +251,12 @@ export function ComposeScreen({ circleId, me, onBack, onPosted, onEvent }: { cir
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="compose-screen">
       <LineArt name="snap" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 }}>
+        <View style={{ ...column, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8 }}>
           <OvalButton icon="close" label="Cancel" size="sm" variant="secondary" onPress={onBack} />
           <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 20, color: t.ink, marginBottom: 20 }}>New post</Text>
           <OvalButton icon="send" label="Post" size="sm" loading={busy} disabled={!text.trim() && !photos.length} onPress={() => void send('normal')} />
         </View>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar name={me.displayName} photoUrl={me.photoUrl} size={40} />
             <View><Text style={{ fontWeight: '700', color: t.ink }}>{me.displayName}</Text><Text style={{ fontSize: 12, color: t['ink-soft'] }}>{c?.name ?? ' '}</Text></View>
@@ -403,7 +404,7 @@ export function PostScreen({ id, me, onBack, openCircle }: { id: string; me: MeP
           : !p || !c ? <ActivityIndicator style={{ marginTop: 40 }} color={t.ember} />
           : (
             <>
-              <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+              <ScrollView contentContainerStyle={{ ...column, padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
                 <PostCard p={p} c={c} full onChange={setP} onGone={() => setGone(true)} />
                 <Card testID="comments">
                   {comments.length ? <Thread comments={comments} c={c} canAnswer={c.access === 'admin'} readOnly={!member || !!c.muted} onReply={setReplyTo} onChanged={() => void load()} />

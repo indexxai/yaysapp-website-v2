@@ -10,6 +10,7 @@ import { LineArt } from '../ui/LineArt';
 import { Text, TextInput } from '../ui/Text';
 import { Card, Header, Note, Sheet, Tag } from '../circles/common';
 import { BRAND, IconOval, IndexxSignIn, Logo, errText, money, num, useLoad, when } from './common';
+import { column } from '../ui/wide';
 
 const STATUS: Record<Withdrawal['status'], { label: string; tone: 'ok' | 'danger' | 'warn' }> = {
   completed: { label: 'Completed', tone: 'ok' }, failed: { label: 'Failed · BTCY returned', tone: 'danger' }, processing: { label: 'Processing', tone: 'warn' },
@@ -38,7 +39,7 @@ export function WalletScreen({ me, onBack }: { me: MeProfile; onBack: () => void
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="wallet-screen">
       <LineArt name="wallet" height={300} style={{ right: -40, bottom: 30 }} />
       <Header back="Explore" onBack={onBack} title="Wallet" right={linked ? <OvalButton icon={hidden ? 'eye' : 'eye-off'} label={hidden ? 'Show' : 'Hide'} size="sm" variant="ghost" onPress={() => setHidden(!hidden)} /> : undefined} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void refresh().finally(() => setRefreshing(false)); }} />}>
         {wallet.error ? <ErrorBanner>{wallet.error}</ErrorBanner> : null}
         {done ? <ErrorBanner tone="success">{done}</ErrorBanner> : null}
@@ -211,7 +212,7 @@ export function IndexxScreen({ me, onBack }: { me: MeProfile; onBack: () => void
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="indexx-screen">
       <LineArt name="coins" place="center" />
       <Header back="Back" onBack={onBack} title="Indexx account" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 30, gap: 12 }} keyboardShouldPersistTaps="handled">
         {msg ? <ErrorBanner tone={msg.tone}>{msg.text}</ErrorBanner> : null}
         {s.error ? <ErrorBanner>{s.error}</ErrorBanner> : null}
         {!d && !s.error ? <ActivityIndicator color={t.ember} /> : null}

@@ -11,6 +11,7 @@ import { Oval } from '../ui/Oval';
 import { Text } from '../ui/Text';
 import { CommentBox, Thread } from './Posts';
 import { Banner, Card, Chip, DateBlock, Header, Note, Sheet, State, Tag, errText, isMember, longDay, shortDay, span, timeOf, tzName } from './common';
+import { column } from '../ui/wide';
 
 const where = (e: CircleEvent) => (e.mode === 'online' ? 'Online' : e.place);
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -98,7 +99,7 @@ export function EventScreen({ id, me, onBack, openCircle, openEdit }: { id: stri
             <LineArt name="lantern" height={140} ink="#ffffff" opacity={0.6} style={{ right: 24, bottom: -10 }} />
             <SafeAreaView edges={['top']} style={{ paddingHorizontal: 14, paddingTop: 6 }}><View style={{ alignSelf: 'flex-start' }}><OvalButton icon="arrow-left" label="Events" size="sm" variant="secondary" onPress={onBack} /></View></SafeAreaView>
           </Banner>
-          <View style={{ padding: 12, gap: 12 }}>
+          <View style={{ ...column, padding: 12, gap: 12 }}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingHorizontal: 4 }}>
               <DateBlock iso={e.startsAt} tz={tz} />
               <View style={{ flex: 1, gap: 4 }}>
@@ -356,7 +357,7 @@ export function EventFormScreen({ circleId, eventId, onBack, onSaved }: { circle
       <LineArt name="lantern" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Cancel" onBack={onBack} title={e ? (ended ? 'Recording and slides' : 'Edit event') : 'New event'} />
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
           {!e && c ? <Text style={{ color: t['ink-soft'], fontSize: 14 }}>In {c.name}. You’ll be the host.</Text> : null}
           {error ? <ErrorBanner>{error}</ErrorBanner> : null}
           {ended ? (

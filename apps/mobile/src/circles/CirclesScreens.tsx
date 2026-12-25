@@ -11,6 +11,7 @@ import { LineArt } from '../ui/LineArt';
 import { Oval } from '../ui/Oval';
 import { Text, TextInput } from '../ui/Text';
 import { Card, Chip, CircleMark, CircleTags, DateBlock, EventMiniRow, Header, Note, State, errText, plural } from './common';
+import { column } from '../ui/wide';
 
 export interface CircleNav {
   openCircle: (id: string) => void;
@@ -31,16 +32,16 @@ export function CirclesTab({ nav }: { nav: CircleNav }) {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const empty = mine && !mine.circles.length;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: t.surface }} testID="circles-screen">
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.surface }} testID="circles-screen">
       <LineArt name="explorer" height={260} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
+      <View style={{ ...column, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 }}>
         <Text accessibilityRole="header" style={{ fontFamily: font.display, fontWeight: '800', fontSize: 30, lineHeight: 36, color: t.ink }}>Circles</Text>
         <View style={{ flexDirection: 'row', gap: 18 }}>
           {!empty ? <OvalButton icon="compass" label="Discover" size="sm" variant="soft" onPress={nav.openDiscover} /> : null}
           <OvalButton icon="plus" label="New" size="sm" onPress={nav.openNew} />
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 24, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}>
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 24, gap: 12 }} refreshControl={<RefreshControl refreshing={refreshing} tintColor={t.ember} onRefresh={() => { setRefreshing(true); void load().finally(() => setRefreshing(false)); }} />}>
         {error ? <ErrorBanner>{error}</ErrorBanner> : null}
         {!mine && !error ? <ActivityIndicator color={t.ember} style={{ marginTop: 30 }} /> : null}
         {empty ? <NoCircles nav={nav} /> : null}
@@ -138,7 +139,7 @@ export function DiscoverScreen({ nav, onBack }: { nav: CircleNav; onBack: () => 
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="discover-screen">
       <LineArt name="morning" height={220} style={{ right: -40, bottom: 30 }} />
       <Header back="Circles" onBack={onBack} title="Discover" />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ ...column, paddingHorizontal: 12, paddingBottom: 24, gap: 12 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 14, borderRadius: 999, backgroundColor: t.raised }}>
           <Icon name="search" size={18} color={t['ink-soft']} />
           <TextInput accessibilityLabel="Search circles" placeholder="Search circles and events" placeholderTextColor={t['ink-faint']} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" style={{ flex: 1, fontSize: 15, color: t.ink, paddingVertical: 10 }} />
@@ -225,7 +226,7 @@ export function CircleFormScreen({ id, onBack, onSaved }: { id?: string; onBack:
       <LineArt name="gear" place="center" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <Header back="Cancel" onBack={onBack} title={id ? 'Circle settings' : 'Start a circle'} />
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
           {!id ? <Text style={{ color: t['ink-soft'], fontSize: 14, lineHeight: 20 }}>A feed, events and chats for your group. You’ll be the owner.</Text> : null}
           {error ? <ErrorBanner>{error}</ErrorBanner> : null}
           <Field label="Name" value={name} onChangeText={setName} maxLength={100} placeholder="Lahore Runners" />

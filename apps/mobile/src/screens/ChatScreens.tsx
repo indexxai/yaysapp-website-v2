@@ -17,6 +17,7 @@ import { font, useTheme, type Theme } from '../lib/theme';
 import { Avatar, Banner, Field, JACK_LOGO, OvalButton } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { Oval } from '../ui/Oval';
+import { HeaderPage, column } from '../ui/wide';
 
 /** The YaysApp doodle wallpaper as a small seamless tile (lines only), repeated so it reads as a pattern, tinted per theme. */
 const CHAT_WALLPAPER = require('../../assets/brand/chat-wallpaper-tile.png');
@@ -97,7 +98,7 @@ export function ChatListScreen({ me, openChat, openNewChat, openNewGroup, openSe
               <OvalButton icon="edit" label="Start a chat" onPress={openNewChat} />
             </View>
           )}
-          contentContainerStyle={rows.length ? undefined : { flexGrow: 1 }}
+          contentContainerStyle={rows.length ? column : { ...column, flexGrow: 1 }}
         />
       )}
       <ChatActionsSheet c={actions} onClose={() => setActions(null)} onNotice={(text, tone = 'danger') => setNotice({ text, tone })} />
@@ -115,16 +116,16 @@ export function ArchivedScreen({ me, openChat }: { me: MeProfile; openChat: (id:
   useEffect(() => { void engine.loadArchived().catch(() => undefined); }, [engine]);
   const rows = s.order.map((id) => s.conversations[id]).filter((c): c is ConversationSummary => !!c && c.archived);
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <HeaderPage>
       <LineArt name="lantern" place="center" />
-      <Text accessibilityRole="header" style={[styles.h1, { color: t.ink, paddingHorizontal: 20, paddingBottom: 8 }]}>Archived</Text>
+      <Text accessibilityRole="header" style={[styles.h1, column, { color: t.ink, paddingHorizontal: 20, paddingBottom: 8 }]}>Archived</Text>
       {notice ? <View style={{ paddingHorizontal: 12, paddingBottom: 6 }}><Banner tone={notice.tone}>{notice.text}</Banner></View> : null}
-      <FlatList data={rows} keyExtractor={(c) => c.id}
+      <FlatList data={rows} keyExtractor={(c) => c.id} contentContainerStyle={column}
         renderItem={({ item }) => <ChatRow c={item} me={me.id} typing={false} onPress={() => openChat(item.id)} onLongPress={() => setActions(item)} />}
         ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: t.line, marginLeft: 76 }} />}
         ListEmptyComponent={<Text style={{ textAlign: 'center', margin: 32, color: t['ink-soft'] }}>No archived chats. Long-press a chat to archive it.</Text>} />
       <ChatActionsSheet c={actions} onClose={() => setActions(null)} onNotice={(text, tone = 'danger') => setNotice({ text, tone })} />
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 
@@ -188,14 +189,14 @@ export function ForwardScreen({ conversationId, messageId, onDone }: { conversat
     catch (e) { setError(errText(e, 'Could not forward.')); setBusy(false); }
   };
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <HeaderPage>
       <LineArt name="chat" place="center" />
-      <View style={{ paddingHorizontal: 20, paddingBottom: 8, gap: 4 }}>
+      <View style={{ ...column, paddingHorizontal: 20, paddingBottom: 8, gap: 4 }}>
         <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>Forward to</Text>
         <Text style={{ color: t['ink-soft'], fontSize: 14 }}>Pick up to {MAX_FORWARD_TARGETS} chats{picked.length ? ` · ${picked.length} picked` : ''}.</Text>
       </View>
       {error ? <View style={{ paddingHorizontal: 16 }}><Banner>{error}</Banner></View> : null}
-      <FlatList data={chats} keyExtractor={(c) => c.id} style={{ flex: 1 }}
+      <FlatList data={chats} keyExtractor={(c) => c.id} style={{ flex: 1 }} contentContainerStyle={column}
         renderItem={({ item }) => {
           const on = picked.includes(item.id);
           const full = !on && picked.length >= MAX_FORWARD_TARGETS;
@@ -212,7 +213,7 @@ export function ForwardScreen({ conversationId, messageId, onDone }: { conversat
         <Field label="Add a note (optional)" value={note} onChangeText={setNote} placeholder="Say something about it" />
         <View style={{ alignItems: 'center' }}><OvalButton icon="send" label="Forward" loading={busy} disabled={!picked.length} onPress={() => void send()} /></View>
       </View>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 
@@ -240,15 +241,15 @@ export function MessageInfoScreen({ conversationId, messageId }: { conversationI
     </View>
   );
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground }}>
+    <HeaderPage>
       <LineArt name="reader" place="center" />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ ...column, padding: 20, gap: 18 }}>
         <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>Message info</Text>
         {error ? <Banner>{error}</Banner> : null}
         {!info && !error ? <ActivityIndicator color={t.ember} /> : null}
         {info ? [section('Read by', info.readBy), section('Delivered to', info.deliveredTo), ...(info.waiting.length ? [section('Not delivered yet', info.waiting.map((user) => ({ user })))] : [])] : null}
       </ScrollView>
-    </SafeAreaView>
+    </HeaderPage>
   );
 }
 
@@ -270,8 +271,9 @@ export function NewChatScreen({ onOpened }: { onOpened: (id: string) => void }) 
     try { onOpened((await engine.startDirect(p.id)).id); } catch (e) { setError(e instanceof ApiError ? e.message : 'Could not start the chat.'); setBusy(false); }
   };
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} style={{ flex: 1, backgroundColor: t.ground, padding: 20, gap: 16 }}>
+    <HeaderPage>
       <LineArt name="selfie" place="center" />
+      <View style={{ ...column, padding: 20, gap: 16 }}>
       <Text accessibilityRole="header" style={[styles.h1, { color: t.ink }]}>New chat</Text>
       <Field label="Find someone" value={q} onChangeText={(v) => { setQ(v); setError(null); }} placeholder="@username, phone or email" autoCapitalize="none" autoCorrect={false}
         returnKeyType="search" onSubmitEditing={() => void search()} error={error} hint="Exact matches only. Their phone and email stay private." />
@@ -287,7 +289,8 @@ export function NewChatScreen({ onOpened }: { onOpened: (id: string) => void }) 
           <Icon name="chat" size={22} color={t['ember-ink']} />
         </Pressable>
       ) : null}
-    </SafeAreaView>
+      </View>
+    </HeaderPage>
   );
 }
 
@@ -416,7 +419,7 @@ export function ChatScreen({ id, onBack, openForward, openInfo, openChatInfo, op
               : <Bubble m={item.m} c={c} showName={item.showName} onLongPress={() => setSheet(item.m)}><MessageBody m={item.m} onOpen={() => setViewing(item.m)} /></Bubble>}
             onEndReached={() => void engine.loadOlder(id)}
             onEndReachedThreshold={0.3}
-            contentContainerStyle={{ padding: 12, gap: 6, flexGrow: 1 }}
+            contentContainerStyle={{ ...column, padding: 12, gap: 6, flexGrow: 1 }}
             ListHeaderComponent={typing ? <View accessibilityLabel="Typing" style={[styles.typing, { backgroundColor: t['bubble-them'] }]}><Text style={{ color: t['ink-soft'] }}>•••</Text></View> : null}
             ListFooterComponent={thread?.loading ? <ActivityIndicator color={t.ember} style={{ margin: 12 }} /> : null}
             ListEmptyComponent={thread?.loaded ? <View style={{ transform: [{ scaleY: -1 }] }}><DayLabel label="Say hello 👋" t={t} /></View> : null}
@@ -517,7 +520,8 @@ function Composer({ id, group, replying, editing, onDone, onError, openNewPoll }
     catch (e) { onError(errText(e, 'Could not send the voice message.')); }
   };
   return (
-    <View style={{ backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 6 }}>
+    <View style={{ backgroundColor: t.ground, borderTopWidth: 1, borderTopColor: t.line }}>
+      <View style={{ ...column, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, gap: 6 }}>
       {replying ? <ComposeBar kind="reply" m={replying} onCancel={onDone} /> : null}
       {editing ? <ComposeBar kind="edit" m={editing} onCancel={() => { setText(''); onDone(); }} /> : null}
       {error || tooLong ? <Text accessibilityRole="alert" style={{ color: t['danger-ink'], fontWeight: '600', fontSize: 13 }}>{tooLong ? `Messages can be up to ${MAX_TEXT} characters (${len} now).` : error}</Text> : null}
@@ -538,13 +542,14 @@ function Composer({ id, group, replying, editing, onDone, onError, openNewPoll }
             : <OvalButton icon="mic" label="Voice" variant="soft" onPress={() => void record()} />}
         </View>
       )}
+      </View>
       <AttachSheet open={attach} poll={group} onClose={() => setAttach(false)} onPick={(w) => void pickAnd(w)} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  listHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
+  listHead: { ...column, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12 },
   h1: { fontFamily: font.display, fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -0.5 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12, marginBottom: 8, padding: 12, borderRadius: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },

@@ -9,6 +9,7 @@ import { Avatar, Banner, OvalButton } from '../ui/kit';
 import { LineArt } from '../ui/LineArt';
 import { Text } from '../ui/Text';
 import { CircleMark, Header, Note } from '../circles/common';
+import { column } from '../ui/wide';
 
 const errText = (e: unknown, f: string) => (e instanceof ApiError ? e.message : f);
 
@@ -38,7 +39,7 @@ export function JoinInviteScreen({ kind, code, onBack, openChat, openCircle }: {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.surface }} testID="join-invite">
       <LineArt name="hype" height={220} />
       <Header back="Back" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, alignItems: 'center' }}>
+      <ScrollView contentContainerStyle={{ ...column, padding: 16, gap: 14, alignItems: 'center' }}>
         {error ? <View style={{ alignSelf: 'stretch' }}><Banner>{error}</Banner></View> : null}
         {!p && !error ? <ActivityIndicator color={t.ember} style={{ marginTop: 40 }} /> : null}
         {!p && error ? <OvalButton icon="refresh" label="Try again" variant="soft" onPress={() => void load()} /> : null}
